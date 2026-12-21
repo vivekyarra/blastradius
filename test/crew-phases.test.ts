@@ -101,7 +101,7 @@ test('userinfo and stack-frame scanners finish promptly on long near-misses', ()
   assert.ok(performance.now() - start < 2_000, 'scanners should take well under two seconds');
 });
 
-test('Judge retries invalid Omega outputs, rejects invalid explanations, and overrides clear infrastructure errors', async (t) => {
+test('Judge retries invalid Omega outputs, trims long explanations, and overrides clear infrastructure errors', async (t) => {
   const { context } = await fixture(t, [member('slow'), member('fast', 1), member('fast-tie', 1)]);
   const group = clusterFailures([member('slow')])[0]!;
   const output = JSON.stringify(decision(group.cluster));
@@ -113,8 +113,18 @@ test('Judge retries invalid Omega outputs, rejects invalid explanations, and ove
   assert.equal(scripted.calls, 2);
   assert.equal((await readJson<{ fastest: string }[]>(artifact(context, 'judge.json')))?.[0]?.fastest, 'fast');
   const bad = { ...decision('another'), confidence: 1.5, explanation: 'One. Two. Three. Four.' };
-  await assert.rejects(judgeGroup(group, '', async () => JSON.stringify(bad)), /invalid JSON twice/);
-  await assert.rejects(judgeGroup(group, '', async () => JSON.stringify({ ...decision(group.cluster), explanation: bad.explanation })), /twice/);
+  const prompts: string[] = [];
+  await assert.rejects(judgeGroup(group, '', async (_role, _instructions, input) => { prompts.push(input); return JSON.stringify(bad); }),
+    /invalid JSON 3 times/);
+  assert.equal(prompts.length, 3);
+  assert.match(prompts[1]!, /confidence: too_big/);
+  assert.ok(!prompts[1]!.includes('One. Two.'), 'corrections must not echo model output');
+  const long = await judgeGroup(group, '', async () => JSON.stringify({ ...decision(group.cluster), explanation: bad.explanation }));
+  assert.equal(long.explanation, 'One. Two. Three.');
+  const typeBreak = { ...decision(group.cluster), blame: 'library-regression', reproSnippet: '' };
+  assert.equal((await judgeGroup(group, '', async () => `\`\`\`json\n${JSON.stringify(typeBreak)}\n\`\`\``)).reproSnippet, '');
+  assert.match(failureSignature(member('types', 1, ['lib/fxp.d.cts(732,1): error TS1435: Unknown keyword or identifier.'])),
+    /^error ts1435: unknown keyword or identifier\./);
   const infra = clusterFailures([member('infra', 1, ['npm error code EAI_AGAIN'])])[0]!;
   assert.equal((await judgeGroup(infra, '', async () => assert.fail('infra must not call agent'))).blame, 'environment');
   const retest = bisectPhase(() => async (_dependent, sha) => commits.findIndex((entry) => entry.sha === sha) < 3 ? 'pass' : 'fail');

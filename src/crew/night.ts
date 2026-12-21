@@ -8,6 +8,7 @@ import { redact } from './agents.js';
 import { generateReport } from './herald.js';
 import { comparison, configPath, nightRuns, planNight, saveable, type SavedRun } from './night-runs.js';
 import { runCrew } from './pipeline.js';
+import { pruneRunVolumes } from '../runner/docker.js';
 
 const heartbeatMs = 5 * 60_000;
 const maxTimerMs = 2 ** 31 - 1;
@@ -28,9 +29,11 @@ export async function nightStatus(config: Config, id: string): Promise<string> {
   }).join('\n\n');
 }
 
-type NightOptions = { config: Config; runId?: string; hours?: number; print?: (text: string) => void; crew?: typeof runCrew };
+type NightOptions = { config: Config; runId?: string; hours?: number; print?: (text: string) => void; crew?: typeof runCrew;
+  prune?: (runId: string) => Promise<void> };
 
-export async function runNight({ config, runId = `night-${randomUUID()}`, hours, print = console.log, crew = runCrew }: NightOptions) {
+export async function runNight({ config, runId = `night-${randomUUID()}`, hours, print = console.log, crew = runCrew,
+  prune = pruneRunVolumes }: NightOptions) {
   const timeMs = hours === undefined ? undefined : hours * 3_600_000;
   if (timeMs !== undefined && (!Number.isFinite(timeMs) || timeMs < 1 || timeMs > maxTimerMs)) {
     throw new Error('--hours must specify a positive time within the timer limit');
@@ -53,6 +56,17 @@ export async function runNight({ config, runId = `night-${randomUUID()}`, hours,
     log.append({ agent: 'crew', phase: currentPhase(log.history), event: 'heartbeat',
       detail: queue?.counts() ?? readQueueCounts(config.paths.stateDir, runId) });
   }, heartbeatMs);
+  // A finished comparison no longer needs its retained installs; free the disk before the next one starts.
+  async function reclaim(runsDir: string, id: string) {
+    if (!finished(readRunLog(runsDir, id))) return;
+    const log = new RunLog(runsDir, id);
+    try {
+      await prune(id);
+      log.append({ agent: 'crew', phase: 'report', event: 'volumes.pruned' });
+    } catch (error) {
+      log.append({ agent: 'crew', phase: 'report', event: 'volumes.kept', detail: redact(error instanceof Error ? error.message : 'prune failed') });
+    }
+  }
   try {
     print(`Night ${runId}`);
     const plan = await planNight(config, runId);
@@ -84,6 +98,7 @@ export async function runNight({ config, runId = `night-${randomUUID()}`, hours,
         active?.log.append({ agent: 'herald', phase: 'report', event: 'phase.failed', detail });
         print(`${id}: could not render report: ${detail}`);
       } finally { active = undefined; }
+      await reclaim(run.config.paths.runsDir, id);
     }
     if (failures.size) throw new Error(`Unfinished comparisons or reports: ${[...failures].join(', ')}`);
     return runId;

@@ -23,6 +23,7 @@ export const dependentSchema = z.strictObject({
   setup: z.array(nonempty).optional(),
   testCommand: nonempty.optional(),
   skip: nonempty.optional(),
+  testTimeoutSeconds: z.int().positive().optional(),
   weeklyDownloads: z.int().nonnegative().optional(),
 }).refine(({ sparse, subdirectory }) => !sparse || subdirectory !== undefined, {
   path: ['subdirectory'], message: 'Sparse checkout requires a subdirectory',

@@ -130,6 +130,15 @@ function volumeScript(command: string, workdir: string, syncPaths: SandboxReques
   return [...sync, `cd -- ${shellQuote(workdir)}`, command].join('\n');
 }
 
+// CI=true keeps test runners out of watch mode. Corepack provides the pnpm/yarn version each project pins.
+// npm retries flaky registry connections itself and stays quiet about funding, audits and updates.
+const sandboxEnv = ['CI=true', 'COREPACK_ENABLE_DOWNLOAD_PROMPT=0', 'COREPACK_ENABLE_STRICT=0', 'npm_config_fetch_retries=5',
+  'npm_config_fetch_retry_mintimeout=20000', 'npm_config_fetch_retry_maxtimeout=120000', 'npm_config_update_notifier=false',
+  'npm_config_fund=false', 'npm_config_audit=false'].flatMap((pair) => ['--env', pair]);
+
+// Put pnpm and yarn shims on PATH so lifecycle scripts like `pnpm run build` resolve inside installs and tests.
+const corepackShims = 'if command -v corepack >/dev/null; then mkdir -p /tmp/br-bin && corepack enable --install-directory /tmp/br-bin >/dev/null 2>&1 || true; fi; export PATH="/tmp/br-bin:$PATH"';
+
 function dockerRunArgs(name: string, image: string, request: SandboxRequest): string[] {
   const { workspace, cwd = '.', command, timeoutSeconds, volume, syncPaths } = request;
   const workdir = posix.join('/work', cwd);
@@ -142,13 +151,13 @@ function dockerRunArgs(name: string, image: string, request: SandboxRequest): st
     '--mount', `type=volume,source=${volumeName(volume)},target=/work`, '--mount', bindMount(workspace, '/host'),
     '--env', 'BLASTRADIUS_HOST=/host',
   ];
-  let script = volume === undefined ? command : volumeScript(command, workdir, syncPaths);
+  let script = `${corepackShims}\n${volume === undefined ? command : volumeScript(command, workdir, syncPaths)}`;
   if (volume !== undefined && user !== undefined) {
     // Named volumes start owned by root. Only bootstrap ownership as root, then sync and run as the host user.
     script = `chown -- ${user} /work\nexec setpriv --reuid ${uid} --regid ${gid} --clear-groups bash -ec ${shellQuote(script)}`;
   }
   return ['run', '--rm', '--init', '--name', name, '--cpus', '2', '--memory', '4g', '--pids-limit', '512',
-    ...ownership, '--security-opt', 'no-new-privileges', ...mounts, '--workdir', volume === undefined ? workdir : '/work', image,
+    ...ownership, ...sandboxEnv, '--security-opt', 'no-new-privileges', ...mounts, '--workdir', volume === undefined ? workdir : '/work', image,
     // The timeout inside the container also bounds orphaned work if the host process is killed.
     'timeout', '--signal=KILL', `${timeoutSeconds + 5}s`, 'bash', '-ec', script];
 }

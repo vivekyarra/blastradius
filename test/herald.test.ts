@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { emptyGate } from '../src/crew/gatekeeper.js';
-import { generateReport } from '../src/crew/herald.js';
+import { generateReport, verdictSummary } from '../src/crew/herald.js';
 import { writeJsonAtomic } from '../src/state/atomic.js';
 import { fixtureConfig } from './fixtures/crew.js';
 
@@ -57,7 +57,7 @@ test('Herald reports recorded evidence, unverified gates and restarts in Markdow
   for (const line of [
     '- Restarts: 1 recorded.', '- 2026-06-24T03:11:00.000Z run.interrupted — SIGTERM',
     '- 2026-06-24T03:12:00.000Z run.resumed — from phase matrix', '1 acknowledged jobs retained on resume',
-    'gate was not verified', '1 broken → 1 now passing, 1 compatible → 1 still passing', 'flaky — excluded',
+    'gate was not verified', '1 broken → 1 now passing, 1 compatible → 1 still passing', 'flaky — its result changed between identical runs; excluded',
     'tokens: 120 recorded', '1 crew requests logged; Tirion: 2 recorded', 'Bisect probes: 2', 'wall-clock: 360s',
     'awaiting human approval per approvals.json', '/commit/deadbeefdeadbeef', 'Docker down',
   ]) assert.ok(markdown.includes(line), line);
@@ -100,4 +100,11 @@ test('Herald compares verified gate issue lists without claiming a fix from an u
   assert.match(text, /0 new issues reported; 1 prior issues no longer reported/);
   assert.match(text, /tokens: 60 recorded/);
   assert.match(text, /Tirion: 0 recorded \(2 receipts missing usage\)/);
+});
+
+test('Herald counts every verdict separately so exclusions never hide inside infrastructure errors', () => {
+  const rows = (['newly-broken', 'compatible', 'compatible', 'timeout', 'not-a-dependent', 'install-failed', 'unavailable', 'infra-error'] as const)
+    .map((verdict) => ({ verdict }));
+  assert.equal(verdictSummary(rows), 'Verdicts (8 dependents): 1 newly-broken, 2 compatible, 1 timeout, 1 install-failed, 1 not-a-dependent, 1 unavailable, 1 infra-error.');
+  assert.equal(verdictSummary([]), 'Verdicts (0 dependents): none recorded.');
 });

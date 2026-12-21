@@ -9,11 +9,29 @@ import { shellQuote, workspaceVolume, type SandboxResult, type SandboxRunner } f
 import { inside } from './injector.js';
 import { readJson, writeJsonAtomic } from '../state/atomic.js';
 
-export type Verdict = 'newly-broken' | 'flaky' | 'baseline-broken' | 'compatible' | 'infra-error';
+export type Verdict = 'newly-broken' | 'flaky' | 'baseline-broken' | 'compatible' | 'timeout'
+  | 'not-a-dependent' | 'unavailable' | 'install-failed' | 'infra-error';
+
+/** Verdicts that describe the dependent itself, not a fault of the test machine. They are final and never retried. */
+export const excludedVerdicts: readonly Verdict[] = ['baseline-broken', 'flaky', 'timeout', 'not-a-dependent', 'unavailable', 'install-failed'];
+
+/** A setup outcome that is a property of the dependent (or its source), so it gets its own verdict instead of infra-error. */
+export class DependentSetupError extends Error {
+  constructor(readonly verdict: Exclude<Verdict, 'newly-broken' | 'flaky' | 'baseline-broken' | 'compatible' | 'infra-error'>, message: string) {
+    super(message);
+  }
+}
+
+/** Exit code the injector uses when the dependent has no installed copy of the target package. */
+export const NOT_A_DEPENDENT_EXIT = 78;
+const transientNetwork = /\b(?:ECONNRESET|ETIMEDOUT|EAI_AGAIN|ECONNREFUSED|ENETUNREACH|EPIPE|socket hang up|network aborted)\b|\b(?:502|503|504) (?:Bad Gateway|Service Unavailable|Gateway Time-?out)\b/i;
+const unreachableRepo = /could not read Username|Repository not found|Authentication failed|terminal prompts disabled|returned error: 40[134]/i;
+const uncheckoutable = /Filename too long|unable to create file|cannot create directory|invalid path|Invalid argument/i;
 
 export function classifyVerdict(baseline: readonly SandboxResult['status'][], candidate: readonly SandboxResult['status'][]): Verdict {
-  if (baseline.length === 0 || candidate.length === 0 ||
-      [...baseline, ...candidate].some((status) => status === 'timeout' || status === 'infra-error')) return 'infra-error';
+  const all = [...baseline, ...candidate];
+  if (all.includes('timeout')) return 'timeout';
+  if (baseline.length === 0 || candidate.length === 0 || all.includes('infra-error')) return 'infra-error';
   if (baseline[0] === 'fail') return 'baseline-broken';
   if (baseline.includes('fail') || (candidate.includes('pass') && candidate.includes('fail'))) return 'flaky';
   return candidate.includes('fail') ? 'newly-broken' : 'compatible';
@@ -29,11 +47,33 @@ export type DependentResult = {
   weeklyDownloads?: number;
 };
 
-function installCommand(cwd: string, sparse: boolean): string {
+// npm with recovery: retry transient network errors, fall back from an out-of-sync lockfile to npm install,
+// and retry a peer-dependency conflict with --legacy-peer-deps (what the dependent's own developers would do).
+const npmRecovery = `br_npm() {
+  local mode=$1 extra=() attempt
+  for attempt in 1 2 3 4; do
+    set +e; npm "$mode" "\${extra[@]}" 2>&1 | tee /tmp/br-npm.log; local code=\${PIPESTATUS[0]}; set -e
+    if (( code == 0 )); then return 0; fi
+    if grep -Eqi 'ECONNRESET|ETIMEDOUT|EAI_AGAIN|ECONNREFUSED|socket hang up|network aborted' /tmp/br-npm.log; then
+      local wait=$((attempt * \${BR_NPM_RETRY_SECONDS:-20}))
+      echo "blastradius: transient npm network error; retrying in \${wait}s" >&2; sleep "$wait"
+    elif [[ $mode == ci ]] && grep -Eq 'EUSAGE|in sync|npm-shrinkwrap.json are in sync' /tmp/br-npm.log; then
+      echo 'blastradius: lockfile out of sync; falling back to npm install' >&2; mode=install
+    elif grep -q 'ERESOLVE' /tmp/br-npm.log && (( \${#extra[@]} == 0 )); then
+      echo 'blastradius: peer dependency conflict; retrying with --legacy-peer-deps' >&2; extra=(--legacy-peer-deps)
+    else
+      return "$code"
+    fi
+  done
+  return 1
+}`;
+
+export function installCommand(cwd: string, sparse: boolean): string {
   // Setup can create or change lockfiles in the volume, so choose the installer there.
   const directories = [...new Set([cwd, ...(sparse ? [] : ['.'])])].map(shellQuote).join(' ');
-  const npm = sparse ? 'npm_config_workspaces=false npm' : 'npm';
-  return `for dir in ${directories}; do
+  const npm = sparse ? 'npm_config_workspaces=false br_npm' : 'br_npm';
+  return `${npmRecovery}
+for dir in ${directories}; do
   if [[ -e "$dir/package-lock.json" || -e "$dir/npm-shrinkwrap.json" ]]; then
     cd -- "$dir"; ${npm} ci; exit
   elif [[ -e "$dir/pnpm-lock.yaml" ]]; then
@@ -67,6 +107,20 @@ async function checkout(workspace: string, dependent: Dependent, runGit: Git): P
   return (await runGit(workspace, 'rev-parse', 'HEAD')).trim();
 }
 
+/** Turn a failed checkout into a verdict when the cause is the source, not the network. */
+async function checkoutOrClassify(workspace: string, dependent: Dependent, runGit: Git): Promise<string> {
+  try {
+    return await checkout(workspace, dependent, runGit);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (unreachableRepo.test(message)) throw new DependentSetupError('unavailable', `Repository is not publicly readable: ${message}`);
+    if (uncheckoutable.test(message) && !transientNetwork.test(message)) {
+      throw new DependentSetupError('unavailable', `Repository cannot be checked out on this host: ${message}`);
+    }
+    throw error;
+  }
+}
+
 function workName(npmName: string): string {
   const hash = createHash('sha256').update(npmName).digest('hex').slice(0, 12);
   return `${npmName.replace(/[^a-z0-9._-]/g, '-').slice(0, 70)}-${hash}`;
@@ -80,8 +134,10 @@ function dependentWorkspace({ config, runId, dependent, sandbox, runGit = git }:
   const cwd = dependent.subdirectory ?? '.';
   const volume = existing ?? workspaceVolume(runId, workspace);
   let seeded = existing !== undefined;
-  const run = (step: string, command: string, directory = cwd, syncPaths: readonly string[] = []) => sandbox.run({
-    workspace, volume, cwd: directory, command, timeoutSeconds: config.runner.testTimeoutSeconds,
+  const testTimeout = dependent.testTimeoutSeconds ?? config.runner.testTimeoutSeconds;
+  const run = (step: string, command: string, directory = cwd, syncPaths: readonly string[] = [],
+    timeoutSeconds = testTimeout) => sandbox.run({
+    workspace, volume, cwd: directory, command, timeoutSeconds,
     // Seed once: recopying the checkout would overwrite setup changes and generated files.
     ...(seeded ? { syncPaths } : {}),
     logPath: runPath(config.paths.runsDir, runId, 'jobs', name, `${step}.log`),
@@ -92,17 +148,27 @@ function dependentWorkspace({ config, runId, dependent, sandbox, runGit = git }:
   async function install(ref?: string): Promise<string> {
     // Windows can hold a killed run's checkout open for a few seconds (EBUSY); retry instead of failing the job.
     await rm(workspace, { recursive: true, force: true, maxRetries: 10, retryDelay: 1_000 });
-    const commit = await checkout(workspace, ref === undefined ? dependent : { ...dependent, ref }, runGit);
+    const commit = await checkoutOrClassify(workspace, ref === undefined ? dependent : { ...dependent, ref }, runGit);
     if (!inside(await realpath(workspace), await realpath(join(workspace, cwd)))) throw new Error('Subdirectory escapes checkout');
-    if (dependent.setup?.length) await requirePass('setup', dependent.setup.join('\n'));
-    await requirePass('install', installCommand(cwd, dependent.sparse === true), '.');
+    if (dependent.setup?.length) await requirePass('setup', dependent.setup.join('\n'), cwd, undefined, 'install-failed');
+    await requirePass('install', installCommand(cwd, dependent.sparse === true), '.', undefined, 'install-failed');
     return commit;
   }
 
-  async function requirePass(step: string, command: string, directory?: string, syncPaths?: readonly string[]): Promise<void> {
-    const outcome = await run(step, command, directory, syncPaths);
-    if (outcome.status !== 'pass') throw new Error(`${step}: ${outcome.status}\n${outcome.logTail.join('\n')}`);
-    seeded = true;
+  async function requirePass(step: string, command: string, directory?: string, syncPaths?: readonly string[],
+    failure?: 'install-failed'): Promise<void> {
+    const outcome = await run(step, command, directory, syncPaths, config.runner.buildTimeoutSeconds);
+    if (outcome.status === 'pass') { seeded = true; return; }
+    const detail = `${step}: ${outcome.status}\n${outcome.logTail.join('\n')}`;
+    if (outcome.status === 'timeout') throw new DependentSetupError('timeout', detail);
+    if (outcome.status === 'fail' && outcome.exitCode === NOT_A_DEPENDENT_EXIT && step.startsWith('inject-')) {
+      throw new DependentSetupError('not-a-dependent', detail);
+    }
+    // A failed install that still shows network trouble after in-script retries is the machine's problem, not the dependent's.
+    if (outcome.status === 'fail' && failure && !transientNetwork.test(outcome.logTail.join('\n'))) {
+      throw new DependentSetupError(failure, detail);
+    }
+    throw new Error(detail);
   }
 
   async function inject(step: string, tarball: string): Promise<void> {
@@ -145,6 +211,8 @@ export async function runDependent(options: WorkspaceOptions & {
     }
   } catch (error) {
     result.error = error instanceof Error ? error.message : String(error);
+    if (error instanceof DependentSetupError) result.verdict = error.verdict;
+    else if (/^(?:baseline|candidate)-\d+: timeout$/.test(result.error)) result.verdict = 'timeout';
   } finally {
     if (!retained) await sandbox.removeVolume(workspace.volume);
   }

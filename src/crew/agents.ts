@@ -65,5 +65,10 @@ export function redact(text: string): string {
 }
 
 export function parseAgentJson(text: string): unknown {
-  try { return JSON.parse(text); } catch { return null; }
+  try { return JSON.parse(text); } catch { /* fall through to the fenced or wrapped object */ }
+  // Models sometimes wrap the object in a Markdown fence or a sentence; take the outermost braces.
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start === -1 || end <= start) return null;
+  try { return JSON.parse(text.slice(start, end + 1)); } catch { return null; }
 }

@@ -42,6 +42,8 @@ export async function findInstalledCopies(root: string, target: string): Promise
   return [...copies].sort((a, b) => b.length - a.length || a.localeCompare(b));
 }
 
+export class NotADependentError extends Error {}
+
 export type InjectionCommand = (cwd: string, program: string, args: string[]) => Promise<void>;
 
 const run: InjectionCommand = async (cwd, program, args) => {
@@ -55,7 +57,7 @@ const run: InjectionCommand = async (cwd, program, args) => {
 
 export async function injectPackage(root: string, target: string, tarball: string, execute: InjectionCommand = run): Promise<void> {
   const copies = await findInstalledCopies(root, target);
-  if (copies.length === 0) throw new Error(`No installed copies of ${target} in the dependent`);
+  if (copies.length === 0) throw new NotADependentError(`No installed copies of ${target} in the dependent`);
   const workspace = await realpath(root);
   for (const copy of copies) {
     // A parent's npm install can prune a descendant; do not follow a replaced path outside the workspace.
@@ -73,5 +75,12 @@ export async function injectPackage(root: string, target: string, tarball: strin
 const [program, root, target, tarball] = process.argv.slice(1);
 if (program && pathToFileURL(program).href === import.meta.url) {
   if (!root || !target || !tarball) throw new Error('Expected checkout, package name and tarball');
-  await injectPackage(root, target, tarball);
+  try {
+    await injectPackage(root, target, tarball);
+  } catch (error) {
+    if (!(error instanceof NotADependentError)) throw error;
+    // Distinct exit code (kept in sync with NOT_A_DEPENDENT_EXIT): the dependent never installs the target.
+    console.error(error.message);
+    process.exit(78);
+  }
 }

@@ -8,7 +8,7 @@ import { test, type TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { git } from '../src/library/git.js';
 import { libraryPacker } from '../src/library/packer.js';
-import { classifyVerdict, runDependent, type Verdict } from '../src/runner/dependent.js';
+import { classifyVerdict, installCommand, runDependent, type Verdict } from '../src/runner/dependent.js';
 import { createDockerCommand, dockerSandbox, pruneRunVolumes, resolveDockerExecutable, type SandboxResult } from '../src/runner/docker.js';
 import { findInstalledCopies, injectPackage } from '../src/runner/injector.js';
 import { readRunLog, RunLog } from '../src/state/run-log.js';
@@ -20,6 +20,10 @@ async function temp(t: TestContext) {
   return dir;
 }
 
+const sandboxEnv = ['CI=true', 'COREPACK_ENABLE_DOWNLOAD_PROMPT=0', 'COREPACK_ENABLE_STRICT=0', 'npm_config_fetch_retries=5',
+  'npm_config_fetch_retry_mintimeout=20000', 'npm_config_fetch_retry_maxtimeout=120000', 'npm_config_update_notifier=false',
+  'npm_config_fund=false', 'npm_config_audit=false'].flatMap((pair) => ['--env', pair]);
+const shims = 'if command -v corepack >/dev/null; then mkdir -p /tmp/br-bin && corepack enable --install-directory /tmp/br-bin >/dev/null 2>&1 || true; fi; export PATH="/tmp/br-bin:$PATH"';
 const pass: SandboxResult = { status: 'pass', exitCode: 0, durationMs: 5, logTail: ['fixture test'] };
 
 test('verdict classification excludes broken baselines and checks every rerun', () => {
@@ -27,7 +31,7 @@ test('verdict classification excludes broken baselines and checks every rerun', 
     [['pass'], ['pass'], 'compatible'], [['pass', 'pass'], ['fail', 'fail'], 'newly-broken'],
     [['fail'], ['fail'], 'baseline-broken'], [['fail'], ['pass'], 'baseline-broken'],
     [['pass', 'fail'], ['fail', 'fail'], 'flaky'], [['pass', 'pass'], ['fail', 'pass'], 'flaky'],
-    [['pass'], ['timeout'], 'infra-error'], [['infra-error'], ['pass'], 'infra-error'],
+    [['pass'], ['timeout'], 'timeout'], [['timeout'], [], 'timeout'], [['infra-error'], ['pass'], 'infra-error'],
     [['pass'], [], 'infra-error'], [[], ['fail'], 'infra-error'],
   ];
   for (const [baseline, candidate, expected] of cases) assert.equal(classifyVerdict(baseline, candidate), expected);
@@ -137,9 +141,9 @@ test('Docker passes resource bounds, keeps only the latest 200 lines and force-r
   const user = dockerUser();
   assert.deepEqual(run, [
     'run', '--rm', '--init', '--name', name, '--cpus', '2', '--memory', '4g', '--pids-limit', '512',
-    ...(user ? ['--user', user, '--env', 'HOME=/tmp'] : []), '--security-opt', 'no-new-privileges',
+    ...(user ? ['--user', user, '--env', 'HOME=/tmp'] : []), ...sandboxEnv, '--security-opt', 'no-new-privileges',
     '--mount', `type=bind,"source=${resolve(workspace)}",target=/work`, '--workdir', '/work/packages/pkg',
-    'node:22-bookworm', 'timeout', '--signal=KILL', '35s', 'bash', '-ec', 'npm test',
+    'node:22-bookworm', 'timeout', '--signal=KILL', '35s', 'bash', '-ec', `${shims}\nnpm test`,
   ]);
   assert.deepEqual(remove, ['rm', '-f', name]);
   assert.equal(output.status, 'pass');
@@ -168,11 +172,12 @@ test('Docker creates labelled volumes, syncs before changing directory and remov
   const name = run?.[4];
   assert.match(name ?? '', /^blastradius-volume-[a-f0-9]+$/);
   const user = dockerUser();
-  const script = "cp -a /host/. /work/\ncd -- '/work/packages/pkg'\nnpm test";
+  // The shims run as the unprivileged user, inside setpriv, so their PATH reaches the dependent's commands.
+  const script = `${shims}\ncp -a /host/. /work/\ncd -- '/work/packages/pkg'\nnpm test`;
   const expected = user ? `chown -- ${user} /work\nexec setpriv --reuid ${process.getuid?.()} --regid ${process.getgid?.()} --clear-groups bash -ec '${script.replaceAll("'", "'\\''")}'` : script;
   assert.deepEqual(run, [
     'run', '--rm', '--init', '--name', name, '--cpus', '2', '--memory', '4g', '--pids-limit', '512',
-    ...(user ? ['--user', '0:0', '--env', 'HOME=/tmp'] : []), '--security-opt', 'no-new-privileges',
+    ...(user ? ['--user', '0:0', '--env', 'HOME=/tmp'] : []), ...sandboxEnv, '--security-opt', 'no-new-privileges',
     '--mount', `type=volume,source=${volume},target=/work`, '--mount', `type=bind,"source=${resolve(workspace)}",target=/host`,
     '--env', 'BLASTRADIUS_HOST=/host', '--workdir', '/work', 'node:22-bookworm',
     'timeout', '--signal=KILL', '35s', 'bash', '-ec', expected,
@@ -333,9 +338,9 @@ test('dependent uses a sparse standalone checkout, tests both tarballs and confi
         assert.deepEqual(syncPaths, []);
         if (step === 'install') {
           assert.equal(cwd, '.');
-          assert.ok(command.startsWith(`for dir in '${dependent.subdirectory}'; do`));
-          assert.match(command, /npm_config_workspaces=false npm ci/);
-          assert.match(command, /npm_config_workspaces=false npm install$/);
+          assert.ok(command.includes(`\nfor dir in '${dependent.subdirectory}'; do`));
+          assert.match(command, /npm_config_workspaces=false br_npm ci/);
+          assert.match(command, /npm_config_workspaces=false br_npm install$/);
         } else assert.equal(cwd, dependent.subdirectory);
       }
       if (step.startsWith('candidate-')) return { ...pass, status: 'fail', exitCode: 1 };
@@ -378,7 +383,7 @@ test('dependent checks locks in the volume and removes the volume even when test
       volumes.push(volume);
       if (basename(logPath) === 'install.log') {
         assert.equal(syncPaths, undefined);
-        assert.ok(command.startsWith("for dir in 'packages/fixture' '.'; do"));
+        assert.ok(command.includes("\nfor dir in 'packages/fixture' '.'; do"));
         for (const part of ['package-lock.json', 'npm-shrinkwrap.json', 'npm ci', 'pnpm-lock.yaml', 'corepack pnpm install --frozen-lockfile',
           'yarn.lock', '# yarn lockfile v1', 'corepack yarn install --frozen-lockfile', 'YARN_NODE_LINKER=node-modules corepack yarn install --immutable']) {
           assert.ok(command.includes(part), part);
@@ -392,7 +397,7 @@ test('dependent checks locks in the volume and removes the volume even when test
   assert.match(removed[0] ?? '', /^blastradius-lock-timeout-[a-f0-9]+$/);
   assert.deepEqual(volumes, Array(3).fill(removed[0]));
   assert.equal(removed.length, 1);
-  assert.equal(result.verdict, 'infra-error');
+  assert.equal(result.verdict, 'timeout');
   assert.equal(result.baseline[0]?.status, 'timeout');
   assert.match(result.error ?? '', /baseline-1: timeout/);
 });
@@ -413,4 +418,89 @@ test('dependent removes its volume on checkout failure without starting a contai
   assert.equal(result.error, 'clone failed');
   assert.equal(removed.length, 1);
   assert.match(removed[0] ?? '', /^blastradius-clone-failure-[a-f0-9]+$/);
+});
+test('dependent setup failures get verdicts that name the dependent, and only machine faults stay infra-error', async (t) => {
+  const root = await temp(t);
+  const config = await fixtureConfig(root);
+  const tarball = join(root, 'fixture.tgz');
+  await writeFile(tarball, 'fixture');
+  const failGit = (message: string) => async (_workspace: string, ...args: string[]) => {
+    if (args[0] === 'checkout') throw new Error(`Command failed: git checkout\n${message}`);
+    return 'commit';
+  };
+  const okGit = async (workspace: string, ...args: string[]) => {
+    if (args[0] === 'checkout') await mkdir(workspace, { recursive: true });
+    return 'commit';
+  };
+  const fail = (exitCode: number, tail: string[]): SandboxResult => ({ status: 'fail', exitCode, durationMs: 1, logTail: tail });
+  const cases: [string, Parameters<typeof runDependent>[0]['runGit'], Record<string, SandboxResult>, Verdict][] = [
+    ['private repo', failGit("fatal: could not read Username for 'https://github.com': terminal prompts disabled"), {}, 'unavailable'],
+    ['long paths', failGit('error: unable to create file a/b/c.ejs: Filename too long'), {}, 'unavailable'],
+    ['network clone', failGit('fatal: unable to access: Could not resolve host: github.com'), {}, 'infra-error'],
+    ['peer conflict', okGit, { install: fail(1, ['npm error code ERESOLVE']) }, 'install-failed'],
+    ['setup fails', okGit, { setup: fail(2, ['tsc: error']) }, 'install-failed'],
+    ['registry reset', okGit, { install: fail(1, ['npm error code ECONNRESET', 'npm error network aborted']) }, 'infra-error'],
+    ['slow install', okGit, { install: { status: 'timeout', exitCode: null, durationMs: 1, logTail: [] } }, 'timeout'],
+    ['not installed', okGit, { 'inject-baseline-1': fail(78, ['No installed copies of fast-xml-parser in the dependent']) }, 'not-a-dependent'],
+    ['inject crash', okGit, { 'inject-baseline-1': fail(1, ['tar: Unexpected EOF']) }, 'infra-error'],
+    ['killed container', okGit, { 'baseline-1': { status: 'infra-error', exitCode: null, durationMs: 1, logTail: [] } }, 'infra-error'],
+  ];
+  for (const [name, runGit, outcomes, expected] of cases) {
+    const runId = `setup-${name.replaceAll(' ', '-')}`;
+    const timeouts: Record<string, number> = {};
+    const result = await runDependent({ config, runId, log: new RunLog(config.paths.runsDir, runId),
+      dependent: { npmName: 'fixture', repoUrl: 'https://github.com/fixture/repo', setup: ['true'], testTimeoutSeconds: 42 },
+      tarballs: { baseline: tarball, candidate: tarball }, runGit,
+      sandbox: { async run({ logPath, timeoutSeconds }) {
+        const step = basename(logPath, '.log');
+        timeouts[step] = timeoutSeconds;
+        return outcomes[step] ?? pass;
+      }, async removeVolume() { /* fixture */ } },
+    });
+    assert.equal(result.verdict, expected, name);
+    if (expected === 'compatible') {
+      assert.equal(timeouts.install, config.runner.buildTimeoutSeconds);
+      assert.equal(timeouts['baseline-1'], 42);
+    }
+  }
+  const runId = 'setup-timeouts';
+  const timeouts: Record<string, number> = {};
+  await runDependent({ config, runId, log: new RunLog(config.paths.runsDir, runId),
+    dependent: { npmName: 'fixture', repoUrl: 'https://github.com/fixture/repo', testTimeoutSeconds: 42 },
+    tarballs: { baseline: tarball, candidate: tarball }, runGit: okGit,
+    sandbox: { async run({ logPath, timeoutSeconds }) { timeouts[basename(logPath, '.log')] = timeoutSeconds; return pass; },
+      async removeVolume() { /* fixture */ } },
+  });
+  assert.equal(timeouts.install, config.runner.buildTimeoutSeconds);
+  assert.equal(timeouts['inject-baseline-1'], config.runner.buildTimeoutSeconds);
+  assert.equal(timeouts['baseline-1'], 42);
+});
+
+test('npm recovery retries the network, falls back from a stale lockfile and resolves peer conflicts in real bash', {
+  skip: process.platform === 'win32' && !process.env.BLASTRADIUS_BASH ? 'needs bash' : false,
+}, async (t) => {
+  const root = await temp(t);
+  const bin = join(root, 'bin');
+  await mkdir(join(root, 'pkg'), { recursive: true });
+  await mkdir(bin);
+  await writeFile(join(root, 'pkg', 'package-lock.json'), '{}');
+  // Fake npm: reset once, then report an out-of-sync lockfile for ci, then a peer conflict, then succeed with --legacy-peer-deps.
+  await writeFile(join(bin, 'npm'), `#!/usr/bin/env bash
+echo "$*" >> "${root.replaceAll('\\', '/')}/calls"
+n=$(wc -l < "${root.replaceAll('\\', '/')}/calls")
+if (( n == 1 )); then echo 'npm error code ECONNRESET'; exit 1; fi
+if [[ $1 == ci ]]; then echo 'npm error code EUSAGE'; exit 1; fi
+if [[ $* != *--legacy-peer-deps* ]]; then echo 'npm error code ERESOLVE'; exit 1; fi
+exit 0
+`, { mode: 0o755 });
+  const { spawnSync } = await import('node:child_process');
+  const bash = process.env.BLASTRADIUS_BASH ?? 'bash';
+  const unix = (path: string) => path.replaceAll('\\', '/').replace(/^([A-Za-z]):/, (_m, d: string) => `/${d.toLowerCase()}`);
+  const script = `export PATH=${unix(bin)}:$PATH BR_NPM_RETRY_SECONDS=0\ncd ${unix(root)}\n${installCommand('pkg', true)}`;
+  const run = spawnSync(bash, ['-ec', script], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const calls = (await readFile(join(root, 'calls'), 'utf8')).trim().split('\n');
+  assert.deepEqual(calls, ['ci', 'ci', 'install', 'install --legacy-peer-deps']);
+  assert.match(run.stderr, /transient npm network error/);
+  assert.match(run.stderr, /falling back to npm install/);
 });

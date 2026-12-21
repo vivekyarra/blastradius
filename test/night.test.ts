@@ -34,7 +34,8 @@ test('night resumes the unfinished comparison and never reruns a finished one', 
       return 'matrix ran';
     } } });
   };
-  const options = { config, runId, print: (line: string) => printed.push(line), crew };
+  const pruned: string[] = [];
+  const options = { config, runId, print: (line: string) => printed.push(line), crew, prune: async (id: string) => { pruned.push(id); } };
   await assert.rejects(runNight(options), /Unfinished comparisons or reports: two-target-2/);
   const original = readRunLog(config.paths.runsDir, 'two-target-1');
   assert.ok(original.some(({ event }) => event === 'run.finished'));
@@ -48,6 +49,9 @@ test('night resumes the unfinished comparison and never reruns a finished one', 
   fail = false;
   assert.equal(await runNight(options), runId);
   assert.deepEqual(actions, ['two-target-1:v5.7.0', 'two-target-2:HEAD', 'two-target-2:HEAD']);
+  // Volumes are reclaimed once per finished comparison, never for the failed attempt.
+  assert.deepEqual(pruned, ['two-target-1', 'two-target-2']);
+  assert.ok(readRunLog(config.paths.runsDir, 'two-target-2').some(({ event }) => event === 'volumes.pruned'));
   assert.deepEqual(readRunLog(config.paths.runsDir, 'two-target-1'), original);
   assert.ok(printed.some((line) => line === 'two-target-1: already finished; skipped'));
   assert.ok(readRunLog(config.paths.runsDir, 'two-target-2').some(({ event, detail }) => event === 'run.resumed' && detail === 'from phase matrix'));
@@ -62,7 +66,7 @@ test('night writes heartbeat queue counts at five-minute intervals and clears it
   let release = () => {};
   const waiting = new Promise<void>((resolve) => { release = resolve; });
   const runId = 'beat';
-  const completion = runNight({ config, runId, print() {}, crew: (options) => runCrew({ ...options, handlers: {
+  const completion = runNight({ config, runId, print() {}, prune: async () => {}, crew: (options) => runCrew({ ...options, handlers: {
     async matrix({ queue }) {
       queue.enqueueOnce('one', {});
       ready();
@@ -104,10 +108,11 @@ test('SIGTERM records run.interrupted before exiting and keeps the run resumable
     assert.equal(last?.event, 'run.interrupted');
     assert.equal(last?.detail, 'SIGTERM');
     assert.equal(last?.phase, 'matrix');
-    await runNight({ config, runId, print() {} });
+    await runNight({ config, runId, print() {}, prune: async () => { throw new Error('docker unavailable'); } });
     const resumed = readRunLog(config.paths.runsDir, runId);
     assert.deepEqual(resumed.slice(0, entries.length), entries);
-    assert.equal(resumed.at(-1)?.event, 'run.finished');
+    assert.equal(resumed.at(-2)?.event, 'run.finished');
+    assert.deepEqual([resumed.at(-1)?.event, resumed.at(-1)?.detail], ['volumes.kept', 'docker unavailable']);
   } finally {
     if (child.exitCode === null) child.kill('SIGKILL');
     await closed;

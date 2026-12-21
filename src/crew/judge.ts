@@ -9,7 +9,7 @@ import type { PhaseHandlers } from './pipeline.js';
 
 const infra = /^(?:error: )?(?:docker (?:volume create failed|daemon is not running)|cannot connect to the docker daemon|no space left on device|npm (?:err!|error) code (?:ENOSPC|EAI_AGAIN|ENETUNREACH))\b/im;
 const hexHash = /\b(?:0x[\da-f]+|(?=[\da-f]*\d)[\da-f]{7,})\b/gi;
-const errorLine = /\b(?:[\w]*Error|AssertionError):\s*(.+)/i;
+const errorLine = /\b(?:[\w]*Error|AssertionError):\s*(.+)|\berror TS\d+:\s*(.+)/i;
 
 function normalize(value: string): string {
   return value.replace(hexHash, '<hex>')
@@ -71,15 +71,20 @@ export function clusterFailures(results: DependentResult[]) {
 }
 
 type FailureGroup = ReturnType<typeof clusterFailures>[number];
+const sentences = (text: string) => [...new Intl.Segmenter('en', { granularity: 'sentence' }).segment(text)].map(({ segment }) => segment);
+// Models occasionally run one sentence long; keep the first three instead of discarding the whole verdict.
+const explanation = z.preprocess((value) => typeof value === 'string' ? sentences(value.trim()).slice(0, 3).join('').trim() : value,
+  z.string().min(1).max(1_200));
 const analysis = z.strictObject({
   cluster: z.string(), blame: z.enum(['library-regression', 'dependent-relied-on-internal', 'environment']),
-  confidence: z.number().min(0).max(1),
-  explanation: z.string().trim().min(1).max(1_200).refine((text) =>
-    [...new Intl.Segmenter('en', { granularity: 'sentence' }).segment(text)].length <= 3),
+  confidence: z.number().min(0).max(1), explanation,
+  // Type-declaration and build breaks have no runtime repro, so an empty snippet is a valid answer.
   reproSnippet: z.string().max(3_000),
-}).refine((value) => value.blame !== 'library-regression' || value.reproSnippet.trim().length > 0);
+});
 export type JudgeDecision = z.infer<typeof analysis>;
 export type JudgedCluster = JudgeDecision & { signature: string; dependents: string[]; fastest: string; failingTail: string[] };
+
+const judgeAttempts = 3;
 
 export async function judgeGroup(group: FailureGroup, input: string, agent: CrewAgent): Promise<JudgeDecision> {
   const { cluster, members } = group;
@@ -91,11 +96,16 @@ export async function judgeGroup(group: FailureGroup, input: string, agent: Crew
     + 'Return only JSON: cluster (copy input ID), blame (library-regression, dependent-relied-on-internal, or environment), '
     + 'confidence (0-1), explanation (at most three sentences), reproSnippet (minimal Node example using only public APIs '
     + 'and benign input; empty if no safe example is available). Do not produce exploits or reproduce security vulnerabilities.';
-  for (const correction of ['', '\nPrevious output was invalid; follow the JSON schema and exact cluster ID.']) {
+  let correction = '';
+  for (let attempt = 1; attempt <= judgeAttempts; attempt++) {
     const reply = analysis.safeParse(parseAgentJson(redact(await agent('judge', instructions, input + correction))));
     if (reply.success && reply.data.cluster === cluster) return reply.data;
+    // Feed back only field names and rule codes, never the model's own text.
+    const issues = reply.success ? ['cluster: must equal the input cluster ID']
+      : reply.error.issues.map(({ path, code }) => `${path.join('.') || 'root'}: ${code}`);
+    correction = `\nPrevious output was invalid (${issues.slice(0, 5).join('; ')}). Return one JSON object only, with cluster "${cluster}".`;
   }
-  throw new Error(`Judge returned invalid JSON twice for cluster ${cluster}`);
+  throw new Error(`Judge returned invalid JSON ${judgeAttempts} times for cluster ${cluster}`);
 }
 
 const duration = (member: DependentResult) => Math.min(...member.candidate.filter(({ status }) => status === 'fail').map(({ durationMs }) => durationMs));

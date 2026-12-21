@@ -1,7 +1,7 @@
 import { readdir } from 'node:fs/promises';
 import type { Config } from '../config.js';
 import { DEFAULT_LIBRARY_PROJECT } from '../config.js';
-import type { DependentResult } from '../runner/dependent.js';
+import type { DependentResult, Verdict } from '../runner/dependent.js';
 import { isMissingFile, readJson, writeTextAtomic } from '../state/atomic.js';
 import { readRunLog, type LogEntry } from '../state/run-log.js';
 import { redact } from './agents.js';
@@ -169,11 +169,30 @@ function problems({ log, results, bisect, verify }: Facts): Line[] {
   }
   for (const { verdict, npmName, error } of results) {
     if (verdict === 'infra-error') lines.push([`${npmName}: infrastructure error${error ? ` — ${error.split(/\r?\n/, 1)[0]}` : ''}`]);
-    if (verdict === 'flaky' || verdict === 'baseline-broken') lines.push([`${npmName}: ${verdict} — excluded from the break comparison.`]);
+    const reason = exclusionReasons[verdict];
+    if (reason) lines.push([`${npmName}: ${verdict} — ${reason}; excluded from the break comparison.`]);
   }
   for (const row of bisect) if (row.unresolved) lines.push([`${row.cluster}: bisect unresolved — ${row.unresolved}`]);
   for (const row of verify) for (const reason of row.reasons) lines.push([`${row.cluster}: ${reason}`]);
   return lines;
+}
+
+// Each excluded verdict is a fact about the dependent, never a judgement on the library.
+const exclusionReasons: Partial<Record<Verdict, string>> = {
+  'baseline-broken': 'its tests already fail on the baseline release',
+  flaky: 'its result changed between identical runs',
+  timeout: 'its tests did not finish within the time limit',
+  'not-a-dependent': 'it never installs the target package',
+  unavailable: 'its source could not be checked out',
+  'install-failed': 'its own install fails before the library is swapped in',
+};
+const verdictOrder: Verdict[] = ['newly-broken', 'compatible', 'baseline-broken', 'flaky', 'timeout', 'install-failed',
+  'not-a-dependent', 'unavailable', 'infra-error'];
+
+export function verdictSummary(results: readonly { verdict: Verdict }[]): string {
+  const counts = verdictOrder.map((verdict) => [verdict, results.filter((row) => row.verdict === verdict).length] as const)
+    .filter(([, count]) => count > 0);
+  return `Verdicts (${results.length} dependents): ${counts.length ? counts.map(([verdict, count]) => `${count} ${verdict}`).join(', ') : 'none recorded'}.`;
 }
 
 function asTotal(usage: TirionResult['usage'], fields: string[]): number | undefined {
@@ -200,6 +219,7 @@ function stats({ log, results, bisect, retests, usage, libraryTests }: Facts): L
   const retestExecutions = log.filter(({ event }) => event === 'retest.executed').length;
   return [[`Start: ${start ?? 'unknown'}; end: ${end ?? (asOf ? `${asOf} (evidence cutoff; completion not recorded)` : 'unknown')}; wall-clock: ${elapsed === undefined ? 'unknown' : `${format(Math.round(elapsed / 1000))}s${end ? '' : ' so far'}`}.`],
     [`Dependents tested on both refs (recorded results): ${results.filter(({ baseline, candidate }) => baseline.length && candidate.length).length}.`],
+    [verdictSummary(results)],
     [`Test runs recorded: ${Math.max(matrixRuns, savedRuns)} matrix, ${retestExecutions} downstream retest executions logged. Bisect probes: ${probes}; re-proof checks: ${retests}; fix test steps: ${libraryTests}.`],
     [`Tirion runs with saved receipts: ${usage.length}; tokens: ${tally((row) => asTotal(row, ['total_tokens']) ?? asTotal(row, ['input_tokens', 'output_tokens']))}.`],
     [`Model calls: ${models} crew requests logged; Tirion: ${tally((row) => asTotal(row, ['model_requests']) ?? asTotal(row, ['requests']))}.`]];
