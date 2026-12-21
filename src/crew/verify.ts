@@ -6,6 +6,8 @@ import type { JudgedCluster } from './judge.js';
 import type { PhaseHandlers } from './pipeline.js';
 import { makeRetest } from './retest.js';
 
+export type Verification = { cluster: string; tests: VerificationTest[]; verdict: string; reasons: string[] };
+
 type VerificationTest = { dependent: string; was: 'newly-broken' | 'compatible'; status: 'pass' | 'fail' | 'infra-error' | 'timeout' };
 
 export function verificationVerdict(tests: VerificationTest[], libraryTests: boolean, gate: GateResult['gate']) {

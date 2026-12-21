@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, rename, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { Config } from '../config.js';
@@ -22,8 +23,15 @@ function hasBundle(manifest: { scripts?: { bundle?: unknown } } | undefined): bo
   return typeof manifest?.scripts?.bundle === 'string';
 }
 
+export function libraryDirectory(config: Config) {
+  const root = resolve(config.paths.stateDir, 'library');
+  if (!config.targets) return root;
+  const identity = JSON.stringify([config.target.repoUrl, config.target.forkRepoUrl, config.runner.dockerImage]);
+  return join(root, createHash('sha256').update(identity).digest('hex'));
+}
+
 export function libraryPacker(config: Config, runId: string, sandbox: SandboxRunner, runGit: Git = git) {
-  const dir = resolve(config.paths.stateDir, 'library');
+  const dir = libraryDirectory(config);
   const repo = join(dir, 'repo');
   const tarballs = join(dir, 'tarballs');
   let ready: Promise<void> | undefined;

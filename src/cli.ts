@@ -3,28 +3,35 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { DEFAULT_CONFIG_PATH, loadConfig } from './config.js';
+import { nightRuns } from './crew/night-runs.js';
 import { scoutDependents, writeScoutConfig } from './crew/scout.js';
 import { libraryPacker } from './library/packer.js';
 import { dockerSandbox, pruneRunVolumes } from './runner/docker.js';
 import { RunLog, readRunLog, renderLogText } from './state/run-log.js';
 
 const help = `Usage: blastradius validate-config [path]
-       blastradius log <runId> [--follow]
+       blastradius log <runId> [--follow] [--config path]
        blastradius scout --limit N
+       blastradius night [--run-id <id>] [--config path] [--hours N]
+       blastradius status <runId> [--config path]
+       blastradius report <runId> [--config path]
        blastradius cleanup <runId>
        blastradius --help
 
-Validate configuration, discover dependents, view a run log, or clean up its Docker volumes.`;
+Run downstream compatibility checks, inspect progress, or regenerate a morning report.`;
 
-async function printLog(runId: string, follow: boolean): Promise<void> {
-  const { paths } = await loadConfig();
-  let seq = 0;
+async function printLog(runId: string, follow: boolean, configPath?: string): Promise<void> {
+  const config = await loadConfig(configPath);
+  const seq = new Map<string, number>();
   do {
-    const entries = readRunLog(paths.runsDir, runId).filter((entry) => entry.seq > seq);
-    const last = entries.at(-1);
-    if (last !== undefined) {
-      console.log(renderLogText(entries));
-      seq = last.seq;
+    const runs = await nightRuns(config, runId);
+    for (const run of runs) {
+      const entries = readRunLog(run.config.paths.runsDir, run.runId).filter((entry) => entry.seq > (seq.get(run.runId) ?? 0));
+      const last = entries.at(-1);
+      if (last) {
+        console.log(runs.length > 1 || run.runId !== runId ? `${run.runId}:\n${renderLogText(entries)}` : renderLogText(entries));
+        seq.set(run.runId, last.seq);
+      }
     }
     if (follow) await delay(250);
   } while (follow);
@@ -42,7 +49,8 @@ async function scout(limit: number): Promise<void> {
 
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
-    options: { help: { type: 'boolean' }, follow: { type: 'boolean' }, limit: { type: 'string' } },
+    options: { help: { type: 'boolean' }, follow: { type: 'boolean' }, limit: { type: 'string' },
+      'run-id': { type: 'string' }, config: { type: 'string' }, hours: { type: 'string' } },
     allowPositionals: true,
   });
   if (values.help || positionals.length === 0) {
@@ -51,21 +59,47 @@ async function main(): Promise<void> {
   }
 
   const [command, path, ...extra] = positionals;
-  if (command === 'scout' && path === undefined && !values.follow && /^\d+$/.test(values.limit ?? '')) {
+  if (extra.length || (command !== 'log' && values.follow !== undefined) ||
+      (command !== 'scout' && values.limit !== undefined) ||
+      (command !== 'night' && (values['run-id'] !== undefined || values.hours !== undefined)) ||
+      (values.config !== undefined && !['night', 'status', 'log', 'report'].includes(command ?? ''))) throw new Error(help);
+  if (command === 'night' && path === undefined) {
+    const { runNight } = await import('./crew/night.js');
+    const hours = values.hours === undefined ? undefined : Number(values.hours);
+    await runNight({ config: await loadConfig(values.config), ...(hours === undefined ? {} : { hours }),
+      ...(values['run-id'] === undefined ? {} : { runId: values['run-id'] }) });
+    return;
+  }
+  if (command === 'status' && path !== undefined) {
+    const { nightStatus } = await import('./crew/night.js');
+    console.log(await nightStatus(await loadConfig(values.config), path));
+    return;
+  }
+  if (command === 'report' && path !== undefined) {
+    const { generateReport } = await import('./crew/herald.js');
+    const runs = await nightRuns(await loadConfig(values.config), path);
+    for (const run of runs) {
+      if (run.runId !== path && !readRunLog(run.config.paths.runsDir, run.runId).length) {
+        console.log(`${run.runId}: no run evidence yet`);
+      } else console.log((await generateReport(run)).terminal);
+    }
+    return;
+  }
+  if (command === 'scout' && path === undefined && /^\d+$/.test(values.limit ?? '')) {
     const limit = Number(values.limit);
     if (!Number.isSafeInteger(limit) || limit < 1) throw new Error(help);
     await scout(limit);
     return;
   }
-  if (command === 'log' && path !== undefined && extra.length === 0 && values.limit === undefined) {
-    await printLog(path, values.follow ?? false);
+  if (command === 'log' && path !== undefined) {
+    await printLog(path, values.follow ?? false, values.config);
     return;
   }
-  if (command === 'cleanup' && path !== undefined && extra.length === 0 && !values.follow && values.limit === undefined) {
+  if (command === 'cleanup' && path !== undefined) {
     await pruneRunVolumes(path);
     return;
   }
-  if (command !== 'validate-config' || extra.length > 0 || values.follow || values.limit !== undefined) {
+  if (command !== 'validate-config') {
     throw new Error(help);
   }
 

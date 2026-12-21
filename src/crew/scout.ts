@@ -98,7 +98,18 @@ export async function writeScoutConfig(path: string, config: Config, discovered:
   await writeJsonAtomic(path, { ...config, dependents: [...entries.values()], sonar: { organization, projectKey, libraryProjectKey } }, 2);
 }
 
-export const scoutPhase: PhaseHandlers['scout'] = async ({ config, log, queue }) => {
+export async function npmWeeklyDownloads(name: string, fetch: ScoutFetch = globalThis.fetch): Promise<number | undefined> {
+  try {
+    const response = await fetch(`https://api.npmjs.org/downloads/point/last-week/${encodeURIComponent(name)}`,
+      { headers: { 'User-Agent': userAgent }, signal: AbortSignal.timeout(5_000) });
+    if (response.ok) return z.object({ downloads: z.int().nonnegative() }).safeParse(await response.json()).data?.downloads;
+  } catch { /* Download data is optional; a missing count is not zero. */ }
+}
+
+export const scoutPhase: PhaseHandlers['scout'] = (context) => enqueueDependents(context);
+
+export async function enqueueDependents({ config, log, queue }: Parameters<PhaseHandlers['scout']>[0],
+  lookup?: typeof npmWeeklyDownloads) {
   let enqueued = 0;
   const seen = new Set<string>();
   for (const dependent of config.dependents) {
@@ -108,9 +119,16 @@ export const scoutPhase: PhaseHandlers['scout'] = async ({ config, log, queue })
     if (skip !== undefined) {
       log.append({ agent: 'scout', phase: 'scout', item: npmName, event: 'dependent.skipped', detail: skip });
     } else {
-      queue.enqueueOnce(npmName, { ...dependent });
+      const saved = log.history.find(({ event, item }) => event === 'downloads.weekly' && item === npmName);
+      let weekly = dependent.weeklyDownloads;
+      if (weekly === undefined && lookup && !saved) {
+        weekly = await lookup(npmName);
+        log.append({ agent: 'scout', phase: 'scout', event: 'downloads.weekly', item: npmName, detail: weekly ?? null });
+      }
+      if (typeof saved?.detail === 'number') weekly = saved.detail;
+      queue.enqueueOnce(npmName, { ...dependent, ...(weekly === undefined ? {} : { weeklyDownloads: weekly }) });
       enqueued++;
     }
   }
   return { enqueued };
-};
+}

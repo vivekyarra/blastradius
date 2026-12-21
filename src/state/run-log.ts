@@ -40,14 +40,15 @@ export function readRunLog(runsDir: string, runId: string): LogEntry[] {
 
 /** One writer per run. A newline commits a record; only an uncommitted tail can be removed. */
 export class RunLog {
-  readonly history: readonly LogEntry[];
+  private readonly entries: LogEntry[];
+  get history(): readonly LogEntry[] { return this.entries; }
   private readonly path: string;
   private seq: number;
 
   constructor(runsDir: string, private readonly runId: string) {
     this.path = runPath(runsDir, runId, 'log.jsonl');
     const { entries, tailBytes, committedBytes } = readLog(this.path);
-    this.history = entries;
+    this.entries = entries;
     this.seq = entries.at(-1)?.seq ?? 0;
     mkdirSync(dirname(this.path), { recursive: true });
     if (tailBytes > 0) truncateSync(this.path, committedBytes);
@@ -57,6 +58,7 @@ export class RunLog {
     const entry = { ...event, ts: new Date().toISOString(), runId: this.runId, seq: this.seq + 1 };
     appendFileSync(this.path, `${JSON.stringify(entry)}\n`, { encoding: 'utf8', flush: true });
     this.seq = entry.seq;
+    this.entries.push(entry);
     return entry;
   }
 }

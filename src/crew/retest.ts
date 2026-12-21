@@ -15,6 +15,9 @@ export function makeRetest(context: PhaseContext): Retest {
     const pinned = matrixResults(context).find((result) => result.npmName === npmName)?.commit;
     if (!dependent || typeof pinned !== 'string') throw new Error(`Missing matrix checkout for ${npmName}`);
     const { tarball } = await packer.packAt(sha);
-    return (await retestDependent({ config, runId, dependent, sandbox, commit: pinned, tarball, step })).status;
+    const { status } = await retestDependent({ config, runId, dependent, sandbox, commit: pinned, tarball, step });
+    context.log.append({ agent: 'runner', phase: step.startsWith('bisect-') ? 'bisect' : 'verify',
+      event: 'retest.executed', item: npmName, detail: status });
+    return status;
   };
 }

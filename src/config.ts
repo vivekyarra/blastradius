@@ -23,19 +23,23 @@ export const dependentSchema = z.strictObject({
   setup: z.array(nonempty).optional(),
   testCommand: nonempty.optional(),
   skip: nonempty.optional(),
+  weeklyDownloads: z.int().nonnegative().optional(),
 }).refine(({ sparse, subdirectory }) => !sparse || subdirectory !== undefined, {
   path: ['subdirectory'], message: 'Sparse checkout requires a subdirectory',
 });
 export type Dependent = z.infer<typeof dependentSchema>;
 
-export const configSchema = z.strictObject({
-  target: z.strictObject({
-    npmName,
-    repoUrl,
-    baselineRef: nonempty,
-    candidateRef: nonempty,
-    forkRepoUrl: githubFork.optional(),
-  }),
+const targetSchema = z.strictObject({
+  npmName,
+  repoUrl,
+  baselineRef: nonempty,
+  candidateRef: nonempty,
+  forkRepoUrl: githubFork.optional(),
+});
+
+const fileSchema = z.strictObject({
+  target: targetSchema,
+  targets: z.array(targetSchema).min(1).optional(),
   agents: z.strictObject({ model: nonempty }).optional(),
   dependents: z.array(dependentSchema),
   runner: z.strictObject({
@@ -55,6 +59,14 @@ export const configSchema = z.strictObject({
     libraryProjectKey: nonempty.optional(),
   }),
 });
+
+export const configSchema = z.preprocess((data) => {
+  if (typeof data === 'object' && data !== null && !('target' in data) && 'targets' in data && Array.isArray(data.targets)) {
+    const targets: unknown[] = data.targets;
+    return { ...data, target: targets[0] };
+  }
+  return data;
+}, fileSchema);
 
 type FileConfig = z.infer<typeof configSchema>;
 export type Config = Omit<FileConfig, 'sonar'> & {

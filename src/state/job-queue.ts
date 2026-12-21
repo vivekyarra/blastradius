@@ -16,6 +16,16 @@ export type JobQueueOptions = Pick<WorkQueueOptions, 'now' | 'leaseVisibilityMs'
 
 type Counts = Record<WorkQueueItemState, number>;
 
+function countItems(items: readonly WorkQueueItem[]): Counts {
+  const counts = { queued: 0, leased: 0, done: 0, failed: 0, dead: 0 };
+  for (const { state } of items) counts[state]++;
+  return counts;
+}
+
+export function readQueueCounts(stateDir: string, runId: string): Counts {
+  return countItems(createWorkQueue({ filePath: runPath(stateDir, runId, 'queue.jsonl') }).list());
+}
+
 export async function openJobQueue(
   { stateDir, runsDir }: { stateDir: string; runsDir: string }, runId: string,
   { maxRetries = 2, now = Date.now, leaseVisibilityMs, reclaimInterrupted = false }: JobQueueOptions = {},
@@ -81,9 +91,7 @@ export async function openJobQueue(
     },
     counts(): Counts {
       queue.expireLeases();
-      const counts = { queued: 0, leased: 0, done: 0, failed: 0, dead: 0 };
-      for (const { state } of queue.list()) counts[state]++;
-      return counts;
+      return countItems(queue.list());
     },
   };
 }

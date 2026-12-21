@@ -19,13 +19,17 @@ export async function exists(path: string): Promise<boolean> {
 export async function writeJsonAtomic(path: string, value: unknown, spaces?: number): Promise<void> {
   const json = JSON.stringify(value, null, spaces);
   if (json === undefined) throw new TypeError('Expected a serializable JSON value');
+  await writeTextAtomic(path, `${json}\n`);
+}
+
+export async function writeTextAtomic(path: string, text: string): Promise<void> {
   const dir = dirname(path);
   await mkdir(dir, { recursive: true });
   const temp = join(dir, `.${randomUUID()}.tmp`);
   const file = await open(temp, 'wx');
   try {
     try {
-      await file.writeFile(`${json}\n`, 'utf8');
+      await file.writeFile(text, 'utf8');
       await file.sync();
     } finally {
       await file.close();

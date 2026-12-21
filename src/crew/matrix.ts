@@ -52,7 +52,9 @@ export function matrixPhase(run = runDependent, makeSandbox = dockerSandbox, mak
           result = await run({ config, runId, log, sandbox, tarballs, dependent, retainInstall: true });
         } catch (error) {
           if (renewalError !== undefined) throw renewalError;
-          queue.fail(lease, error);
+          const item = queue.fail(lease, error);
+          log.append({ agent: 'runner', phase: 'matrix', item: item.idempotencyKey,
+            event: item.state === 'dead' ? 'job.dead-lettered' : 'job.failed' });
           continue;
         } finally {
           clearInterval(heartbeat);

@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { test, type TestContext } from 'node:test';
 import { loadConfig } from '../src/config.js';
 import { matrixPhase } from '../src/crew/matrix.js';
-import { scoutDependents, scoutPhase, writeScoutConfig, type ScoutFetch } from '../src/crew/scout.js';
+import { enqueueDependents, npmWeeklyDownloads, scoutDependents, scoutPhase, writeScoutConfig, type ScoutFetch } from '../src/crew/scout.js';
 import { openJobQueue } from '../src/state/job-queue.js';
 import { readRunLog, RunLog } from '../src/state/run-log.js';
 import { fixtureConfig } from './fixtures/crew.js';
@@ -83,6 +83,23 @@ test('Scout can resolve a non-version baseline and paginate; HTTP failures are s
   await assert.rejects(scoutDependents({ config, log, limit: 1, versionAt, async fetch(url) {
     return url.includes('dependent_packages') ? Response.json([{ name: 'fixture' }]) : unavailable();
   } }), /npm metadata for fixture returned HTTP 503/);
+});
+
+test('Scout saves an optional weekly download count and reuses it after an interruption', async (t) => {
+  const { config, runId, log } = await fixture(t);
+  const queue = await openJobQueue(config.paths, runId);
+  const context = { config, runId, log, queue, outputs: {} };
+  const fetch: ScoutFetch = async (url) => {
+    assert.match(url, /last-week\/%40aws-sdk%2Fxml-builder$/);
+    return Response.json({ downloads: 42 });
+  };
+  await enqueueDependents(context, (name) => npmWeeklyDownloads(name, fetch));
+  assert.equal(queue.pending()[0]?.payload.weeklyDownloads, 42);
+  await enqueueDependents(context, () => { assert.fail('durable download count should be reused'); });
+  assert.equal(log.history.filter(({ event }) => event === 'downloads.weekly').length, 1);
+  assert.equal(await npmWeeklyDownloads('fixture', async () => Response.json({ downloads: -1 })), undefined);
+  assert.equal(await npmWeeklyDownloads('fixture', async () => new Response(null, { status: 404 })), undefined);
+  assert.equal(await npmWeeklyDownloads('fixture', async () => { throw new Error('offline'); }), undefined);
 });
 
 test('matrix resume does not rerun completed jobs and renews parallel worker leases', async (t) => {

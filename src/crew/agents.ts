@@ -35,9 +35,10 @@ export async function resolveOpenAI(model: string, env = process.env, home = hom
   return createProviderFromModel(`openai:${model}`, { env: { ...env, OPENAI_API_KEY: apiKey } });
 }
 
-export function omegaAgent(model = DEFAULT_AGENT_MODEL, provider = () => resolveOpenAI(model)): CrewAgent {
+export function omegaAgent(model = DEFAULT_AGENT_MODEL, provider = () => resolveOpenAI(model), requested?: () => void): CrewAgent {
   return async (role, instructions, input) => {
     const resolved = await provider();
+    requested?.();
     try {
       const result = await runAgent({ name: `BlastRadius ${role}`, instructions, model: resolved.id }, input,
         { providers: [resolved], maxTurns: 1, run: { signal: AbortSignal.timeout(90_000) } });

@@ -87,7 +87,9 @@ export function judgePhase(agent?: CrewAgent, commits: CommitReader = readCommit
   return async (context) => checkpoint(artifact(context, 'judge.json'), async () => {
     const { config, log } = context;
     const groups = clusterFailures(matrixResults(context));
-    const model = agent ?? omegaAgent(config.agents?.model);
+    const model = agent ?? omegaAgent(config.agents?.model, undefined, () => {
+      log.append({ agent: 'judge', phase: 'judge', event: 'model.requested' });
+    });
     const history = () => checkpoint(artifact(context, 'judge', 'commits.json'), () => commits(context));
     const verdicts: JudgedCluster[] = [];
     for (const group of groups) {

@@ -7,6 +7,7 @@ import { readJson, writeJsonAtomic } from '../state/atomic.js';
 import { openJobQueue, type JobQueue, type JobQueueOptions } from '../state/job-queue.js';
 import { RunLog, type LogAgent } from '../state/run-log.js';
 import { runPath } from '../state/run-path.js';
+import { redact } from './agents.js';
 import { phaseHandlers } from './handlers.js';
 
 const phases = ['scout', 'matrix', 'judge', 'bisect', 'fix', 'verify', 'report'] as const;
@@ -30,6 +31,7 @@ export type PhaseHandlers = Record<Phase, (context: PhaseContext) => Promise<Jso
 type CrewOptions = Pick<PhaseContext, 'config' | 'runId'> & {
   handlers?: Partial<PhaseHandlers>;
   queueOptions?: Omit<JobQueueOptions, 'reclaimInterrupted'>;
+  observe?: (log: RunLog, queue?: JobQueue) => void;
 };
 
 const workflow = defineWorkflow({
@@ -64,31 +66,39 @@ function registerTools(context: Omit<PhaseContext, 'outputs'>, handlers: PhaseHa
           return saved;
         }
         log.append({ agent, phase, event: 'started' });
-        const result = await handlers[phase]({ ...context, outputs });
-        await writeJsonAtomic(path, result);
-        log.append({ agent, phase, event: 'finished' });
-        return result;
+        try {
+          const result = await handlers[phase]({ ...context, outputs });
+          await writeJsonAtomic(path, result);
+          log.append({ agent, phase, event: 'finished', ...(phase === 'matrix' ? { detail: context.queue.counts() } : {}) });
+          return result;
+        } catch (error) {
+          const detail = redact(error instanceof Error ? error.message : String(error)).split(/\r?\n/, 1)[0]?.slice(0, 300);
+          log.append({ agent, phase, event: 'phase.failed', detail });
+          throw error;
+        }
       },
     }));
   }
   return tools;
 }
 
-export async function runCrew({ config, runId, handlers, queueOptions }: CrewOptions) {
+export async function runCrew({ config, runId, handlers, queueOptions, observe }: CrewOptions) {
   const path = runPath(config.paths.stateDir, runId, 'checkpoint.json');
-  const checkpoint = await readJson<AgentWorkflowCheckpoint>(path);
   const log = new RunLog(config.paths.runsDir, runId);
+  observe?.(log);
+  const checkpoint = await readJson<AgentWorkflowCheckpoint>(path);
   const { testTimeoutSeconds, flakeReruns } = config.runner;
   const queue = await openJobQueue(config.paths, runId, {
     leaseVisibilityMs: testTimeoutSeconds * (2 + flakeReruns) * 1_000 + 30_000,
     ...queueOptions,
     reclaimInterrupted: true,
   });
+  observe?.(log, queue);
   const tools = registerTools({ config, runId, log, queue }, { ...phaseHandlers, ...handlers });
   const runner = new AgentWorkflowRunner({
     runtime: new OmegaRuntime({ tools }),
     onEvent: async (event) => {
-      if (event.kind === 'workflow.checkpointed' && event.checkpoint !== undefined) {
+      if (event.kind === 'workflow.checkpointed' && event.checkpoint !== undefined && event.checkpoint.phase !== 'failed') {
         await writeJsonAtomic(path, event.checkpoint);
       }
     },
@@ -106,13 +116,21 @@ export async function runCrew({ config, runId, handlers, queueOptions }: CrewOpt
   return result;
 
   function start() {
-    log.append({ agent: 'crew', phase: 'run', event: 'run.started' });
+    if (log.history.some(({ event }) => event === 'run.started')) recordResume('input (no workflow checkpoint)');
+    else log.append({ agent: 'crew', phase: 'run', event: 'run.started' });
     return runner.run(workflow, input);
   }
 
   function resume(saved: AgentWorkflowCheckpoint) {
-    const phase = saved.nextNodeIds[0] ?? 'complete';
-    log.append({ agent: 'crew', phase: 'run', event: 'run.resumed', detail: `from phase ${phase}` });
+    const failed = saved.phase === 'failed' ? log.history.filter(({ event }) => event === 'phase.failed' || event === 'started').at(-1)?.phase : undefined;
+    const phase = saved.nextNodeIds[0] ?? failed ?? 'complete';
+    if (!log.history.some(({ event }) => event === 'run.started')) log.append({ agent: 'crew', phase: 'run', event: 'run.started' });
+    recordResume(phase);
     return runner.resume(workflow, input, { checkpoint: saved });
+  }
+
+  function recordResume(phase: string) {
+    log.append({ agent: 'crew', phase: 'run', event: 'run.resumed', detail: `from phase ${phase}` });
+    log.append({ agent: 'crew', phase: 'run', event: 'resume.queue', detail: queue.counts() });
   }
 }

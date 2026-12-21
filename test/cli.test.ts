@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type { Config } from '../src/config.js';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -116,4 +117,24 @@ test('prints and follows the configured run log', { timeout: 10_000 }, async (t)
     await exited;
     t.signal.removeEventListener('abort', stop);
   }
+});
+
+test('night, status and report accept a custom config and a targets-only plan', { timeout: 30_000 }, async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'blastradius-cli-night-'));
+  t.after(() => rm(dir, { recursive: true }));
+  const config = JSON.parse(await readFile(join(cwd, 'blastradius.config.json'), 'utf8')) as Config;
+  await writeFile(join(dir, 'custom.json'), JSON.stringify({ ...config, target: undefined,
+    targets: [{ ...config.target, candidateRef: 'HEAD' }], dependents: [], paths: { runsDir: 'out', stateDir: 'state' } }));
+  const options = ['--config', 'custom.json'];
+  const night = runFrom(dir, 'night', '--run-id', 'demo', '--hours', '1', ...options);
+  assert.equal(night.status, 0, night.stderr);
+  assert.match(night.stdout, /demo-target-1: v5\.6\.0 → HEAD/);
+  const status = runFrom(dir, 'status', 'demo', ...options);
+  assert.equal(status.status, 0, status.stderr);
+  assert.match(status.stdout, /demo-target-1: phase complete\r?\nQueue: queued=0 leased=0 done=0 failed=0 dead=0/);
+  await rm(join(dir, 'out', 'demo-target-1', 'morning-report.html'));
+  const report = runFrom(dir, 'report', 'demo', ...options);
+  assert.equal(report.status, 0, report.stderr);
+  assert.match(report.stdout, /No dependent breaks confirmed for HEAD/);
+  assert.match(await readFile(join(dir, 'out', 'demo-target-1', 'morning-report.html'), 'utf8'), /^<!doctype html>/);
 });

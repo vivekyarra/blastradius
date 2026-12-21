@@ -26,6 +26,7 @@ export type DependentResult = {
   candidate: SandboxResult[];
   verdict: Verdict;
   error?: string;
+  weeklyDownloads?: number;
 };
 
 function installCommand(cwd: string, sparse: boolean): string {
@@ -124,6 +125,7 @@ export async function runDependent(options: WorkspaceOptions & {
   const workspace = dependentWorkspace(options);
   const result: DependentResult = { npmName: dependent.npmName, commit: null, baseline: [], candidate: [], verdict: 'infra-error' };
   const event = (event: string, detail?: string) => log.append({ agent: 'runner', phase: 'matrix', item: dependent.npmName, event, detail });
+  if (dependent.weeklyDownloads !== undefined) result.weeklyDownloads = dependent.weeklyDownloads;
   let retained = false;
   event('job.started');
   try {

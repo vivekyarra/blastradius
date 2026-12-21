@@ -4,6 +4,7 @@ import { CommandSubagentRunner, LocalSandbox } from '@future-agi/omega-core';
 import { z } from 'zod';
 import { DEFAULT_FORK_REPO, DEFAULT_LIBRARY_PROJECT } from '../config.js';
 import { git } from '../library/git.js';
+import { libraryDirectory } from '../library/packer.js';
 import { dockerSandbox, workspaceVolume } from '../runner/docker.js';
 import { exists, readJson, writeJsonAtomic } from '../state/atomic.js';
 import { runPath } from '../state/run-path.js';
@@ -44,11 +45,14 @@ type WorkerServices = { runGit?: typeof git; makeFork?: typeof githubFork; makeS
   agent?: ReturnType<typeof omegaAgent>; execute?: typeof launchTirion; gate?: typeof waitForGate };
 
 export function tirionWorker({ context, cluster, culprit, candidate, branch }: FixJob, {
-  runGit = git, makeFork = githubFork, makeSandbox = dockerSandbox, agent = omegaAgent(context.config.agents?.model),
+  runGit = git, makeFork = githubFork, makeSandbox = dockerSandbox,
+  agent = omegaAgent(context.config.agents?.model, undefined, () => {
+    context.log.append({ agent: 'fixer', phase: 'fix', event: 'model.requested', item: cluster.cluster });
+  }),
   execute = launchTirion, gate: checkGate = waitForGate,
 }: WorkerServices = {}): FixWorker {
   const { config, runId, log } = context;
-  const repo = resolve(config.paths.stateDir, 'library', 'repo');
+  const repo = join(libraryDirectory(config), 'repo');
   const worktree = resolve(runPath(config.paths.stateDir, runId, 'fix-worktrees', cluster.cluster));
   const forkUrl = config.target.forkRepoUrl ?? DEFAULT_FORK_REPO;
   const fork = makeFork(forkUrl, worktree);
