@@ -8,7 +8,7 @@ import { test, type TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { git } from '../src/library/git.js';
 import { libraryPacker } from '../src/library/packer.js';
-import { classifyVerdict, installCommand, runDependent, type Verdict } from '../src/runner/dependent.js';
+import { classifyVerdict, installCommand, runDependent, testCommandFor, type Verdict } from '../src/runner/dependent.js';
 import { createDockerCommand, dockerSandbox, pruneRunVolumes, resolveDockerExecutable, type SandboxResult } from '../src/runner/docker.js';
 import { findInstalledCopies, injectPackage } from '../src/runner/injector.js';
 import { readRunLog, RunLog } from '../src/state/run-log.js';
@@ -390,7 +390,7 @@ test('dependent checks locks in the volume and removes the volume even when test
         }
         assert.match(command, /npm install$/);
       }
-      if (command === 'npm test') return { ...pass, status: 'timeout', exitCode: null };
+      if (command === testCommandFor({})) return { ...pass, status: 'timeout', exitCode: null };
       return pass;
     }, async removeVolume(name) { removed.push(name); } },
   });
@@ -503,4 +503,9 @@ exit 0
   assert.deepEqual(calls, ['ci', 'ci', 'install', 'install --legacy-peer-deps']);
   assert.match(run.stderr, /transient npm network error/);
   assert.match(run.stderr, /falling back to npm install/);
+});
+
+test('dependents build against the injected library before their default tests, but explicit commands run as given', () => {
+  assert.equal(testCommandFor({}), 'npm run build --if-present && npm test');
+  assert.equal(testCommandFor({ testCommand: 'npx vitest run src' }), 'npx vitest run src');
 });

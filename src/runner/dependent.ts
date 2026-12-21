@@ -68,6 +68,14 @@ const npmRecovery = `br_npm() {
   return 1
 }`;
 
+/**
+ * The command a trial runs. Without an explicit command, build first so the dependent compiles against the injected
+ * library, as its own CI would; this is where type-declaration breaks surface. Projects without a build script skip it.
+ */
+export function testCommandFor(dependent: Pick<Dependent, 'testCommand'>): string {
+  return dependent.testCommand ?? 'npm run build --if-present && npm test';
+}
+
 export function installCommand(cwd: string, sparse: boolean): string {
   // Setup can create or change lockfiles in the volume, so choose the installer there.
   const directories = [...new Set([cwd, ...(sparse ? [] : ['.'])])].map(shellQuote).join(' ');
@@ -223,7 +231,7 @@ export async function runDependent(options: WorkspaceOptions & {
     const attempts = result[version];
     const step = `${version}-${attempts.length + 1}`;
     if (inject) await workspace.inject(step, tarballs[version]);
-    const outcome = await workspace.run(step, dependent.testCommand ?? 'npm test');
+    const outcome = await workspace.run(step, testCommandFor(dependent));
     attempts.push(outcome);
     event(`${version}.${outcome.status === 'pass' ? 'pass' : 'fail'}`, `${outcome.status} (${outcome.durationMs}ms)`);
     if (outcome.status === 'timeout' || outcome.status === 'infra-error') throw new Error(`${step}: ${outcome.status}`);
@@ -255,5 +263,5 @@ export async function retestDependent(options: WorkspaceOptions & {
     }
   }
   await workspace.inject(step, tarball);
-  return workspace.run(step, dependent.testCommand ?? 'npm test');
+  return workspace.run(step, testCommandFor(dependent));
 }
