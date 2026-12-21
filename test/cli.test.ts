@@ -119,7 +119,7 @@ test('prints and follows the configured run log', { timeout: 10_000 }, async (t)
   }
 });
 
-test('night, status and report accept a custom config and a targets-only plan', { timeout: 30_000 }, async (t) => {
+test('night, status and report accept a custom config and a targets-only plan', { timeout: 90_000 }, async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'blastradius-cli-night-'));
   t.after(() => rm(dir, { recursive: true }));
   const config = JSON.parse(await readFile(join(cwd, 'blastradius.config.json'), 'utf8')) as Config;

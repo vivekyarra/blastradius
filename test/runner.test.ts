@@ -385,7 +385,10 @@ test('dependent checks locks in the volume and removes the volume even when test
         assert.equal(syncPaths, undefined);
         assert.ok(command.includes("\nfor dir in 'packages/fixture' '.'; do"));
         for (const part of ['package-lock.json', 'npm-shrinkwrap.json', 'npm ci', 'pnpm-lock.yaml', 'corepack pnpm install --frozen-lockfile',
-          'yarn.lock', '# yarn lockfile v1', 'corepack yarn install --frozen-lockfile', 'YARN_NODE_LINKER=node-modules corepack yarn install --immutable']) {
+          'yarn.lock', '# yarn lockfile v1', 'corepack yarn install --frozen-lockfile', 'YARN_NODE_LINKER=node-modules corepack yarn install --immutable',
+          // A stale lockfile falls back to a normal install, as npm ci does, instead of failing the dependent.
+          'corepack pnpm install --no-frozen-lockfile', 'corepack yarn install --non-interactive',
+          'YARN_ENABLE_IMMUTABLE_INSTALLS=false YARN_NODE_LINKER=node-modules corepack yarn install;']) {
           assert.ok(command.includes(part), part);
         }
         assert.match(command, /npm install$/);
@@ -474,6 +477,15 @@ test('dependent setup failures get verdicts that name the dependent, and only ma
   assert.equal(timeouts.install, config.runner.buildTimeoutSeconds);
   assert.equal(timeouts['inject-baseline-1'], config.runner.buildTimeoutSeconds);
   assert.equal(timeouts['baseline-1'], 42);
+  const slowInstall: Record<string, number> = {};
+  await runDependent({ config, runId: 'setup-install-limit', log: new RunLog(config.paths.runsDir, 'setup-install-limit'),
+    dependent: { npmName: 'fixture', repoUrl: 'https://github.com/fixture/repo', buildTimeoutSeconds: 1800 },
+    tarballs: { baseline: tarball, candidate: tarball }, runGit: okGit,
+    sandbox: { async run({ logPath, timeoutSeconds }) { slowInstall[basename(logPath, '.log')] = timeoutSeconds; return pass; },
+      async removeVolume() { /* fixture */ } },
+  });
+  assert.equal(slowInstall.install, 1800);
+  assert.equal(slowInstall['baseline-1'], config.runner.testTimeoutSeconds);
 });
 
 test('npm recovery retries the network, falls back from a stale lockfile and resolves peer conflicts in real bash', {
@@ -530,5 +542,23 @@ test('a failing baseline is rerun once, so baseline-broken means it failed twice
     });
     assert.equal(result.verdict, expected);
     assert.deepEqual(steps, ['install', 'inject-baseline-1', 'baseline-1', 'baseline-2', 'inject-candidate-1', 'candidate-1']);
+  }
+});
+
+test('trials restore checkout fidelity once and leave no BlastRadius files behind in the dependent', async (t) => {
+  const root = await temp(t);
+  const config = await fixtureConfig(root);
+  const tarball = join(root, 'fixture.tgz');
+  await writeFile(tarball, 'fixture');
+  const commands = new Map<string, string>();
+  await runDependent({ config, runId: 'clean', log: new RunLog(config.paths.runsDir, 'clean'),
+    dependent: { npmName: 'fixture', repoUrl: 'https://github.com/fixture/repo' }, tarballs: { baseline: tarball, candidate: tarball },
+    async runGit(workspace, ...args) { if (args[0] === 'checkout') await mkdir(workspace, { recursive: true }); return 'commit'; },
+    sandbox: { async run({ logPath, command }) { commands.set(basename(logPath, '.log'), command); return pass; },
+      async removeVolume() { /* fixture */ } },
+  });
+  assert.deepEqual([...commands].filter(([, command]) => command.includes('reset --hard')).map(([step]) => step), ['install']);
+  for (const step of ['inject-baseline-1', 'inject-candidate-1']) {
+    assert.match(commands.get(step) ?? '', /^trap 'rm -rf -- .*\/work\/\.blastradius-\w+.*' EXIT\nnode /);
   }
 });

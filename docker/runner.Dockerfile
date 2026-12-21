@@ -7,3 +7,7 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 RUN ln -s /usr/local/bin/bun /usr/local/bin/bunx && bun --version && zip -v >/dev/null && ruby --version
+# System scope has the lowest priority, so a project's own git settings still win.
+RUN git config --system user.name 'BlastRadius Runner' \
+  && git config --system user.email 'runner@blastradius.invalid' \
+  && git config --system --add safe.directory '*'

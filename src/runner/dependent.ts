@@ -85,13 +85,18 @@ for dir in ${directories}; do
   if [[ -e "$dir/package-lock.json" || -e "$dir/npm-shrinkwrap.json" ]]; then
     cd -- "$dir"; ${npm} ci; exit
   elif [[ -e "$dir/pnpm-lock.yaml" ]]; then
-    cd -- "$dir"; corepack pnpm install --frozen-lockfile; exit
+    cd -- "$dir"
+    corepack pnpm install --frozen-lockfile || { echo 'blastradius: pnpm lockfile out of date; installing without --frozen-lockfile' >&2
+      corepack pnpm install --no-frozen-lockfile; }
+    exit
   elif [[ -e "$dir/yarn.lock" ]]; then
     cd -- "$dir"
     if grep -Fq '# yarn lockfile v1' yarn.lock; then
-      corepack yarn install --frozen-lockfile
+      corepack yarn install --frozen-lockfile || { echo 'blastradius: yarn lockfile out of date; installing without --frozen-lockfile' >&2
+        corepack yarn install --non-interactive; }
     else
-      YARN_NODE_LINKER=node-modules corepack yarn install --immutable
+      YARN_NODE_LINKER=node-modules corepack yarn install --immutable || { echo 'blastradius: yarn lockfile out of date; installing without --immutable' >&2
+        YARN_ENABLE_IMMUTABLE_INSTALLS=false YARN_NODE_LINKER=node-modules corepack yarn install; }
     fi
     exit
   fi
@@ -143,9 +148,13 @@ function dependentWorkspace({ config, runId, dependent, sandbox, runGit = git }:
   const volume = existing ?? workspaceVolume(runId, workspace);
   let seeded = existing !== undefined;
   const testTimeout = dependent.testTimeoutSeconds ?? config.runner.testTimeoutSeconds;
+  // Windows checkouts lose symlinks and file modes. Restore them from the index on the Linux volume before anything runs.
+  const restoreCheckout = `if [[ -d /work/.git ]]; then
+  git -C /work config core.symlinks true; git -C /work config core.filemode true; git -C /work reset --hard --quiet
+fi`;
   const run = (step: string, command: string, directory = cwd, syncPaths: readonly string[] = [],
     timeoutSeconds = testTimeout) => sandbox.run({
-    workspace, volume, cwd: directory, command, timeoutSeconds,
+    workspace, volume, cwd: directory, command: seeded ? command : `${restoreCheckout}\n${command}`, timeoutSeconds,
     // Seed once: recopying the checkout would overwrite setup changes and generated files.
     ...(seeded ? { syncPaths } : {}),
     logPath: runPath(config.paths.runsDir, runId, 'jobs', name, `${step}.log`),
@@ -165,7 +174,7 @@ function dependentWorkspace({ config, runId, dependent, sandbox, runGit = git }:
 
   async function requirePass(step: string, command: string, directory?: string, syncPaths?: readonly string[],
     failure?: 'install-failed'): Promise<void> {
-    const outcome = await run(step, command, directory, syncPaths, config.runner.buildTimeoutSeconds);
+    const outcome = await run(step, command, directory, syncPaths, dependent.buildTimeoutSeconds ?? config.runner.buildTimeoutSeconds);
     if (outcome.status === 'pass') { seeded = true; return; }
     const detail = `${step}: ${outcome.status}\n${outcome.logTail.join('\n')}`;
     if (outcome.status === 'timeout') throw new DependentSetupError('timeout', detail);
@@ -186,7 +195,8 @@ function dependentWorkspace({ config, runId, dependent, sandbox, runGit = git }:
       await copyFile(tarball, join(staging, 'library.tgz'));
       const folder = basename(staging);
       const assets = posix.join('/work', folder);
-      await requirePass(`inject-${step}`, `node ${shellQuote(`${assets}/injector.mjs`)} /work ${shellQuote(config.target.npmName)} ${shellQuote(`${assets}/library.tgz`)}`, '.', [folder]);
+      // Leave nothing of ours in the dependent: a stray injector.mjs fails its linter and looks like a broken baseline.
+      await requirePass(`inject-${step}`, `trap ${shellQuote(`rm -rf -- ${shellQuote(assets)}`)} EXIT\nnode ${shellQuote(`${assets}/injector.mjs`)} /work ${shellQuote(config.target.npmName)} ${shellQuote(`${assets}/library.tgz`)}`, '.', [folder]);
     } finally {
       await rm(staging, { recursive: true, force: true });
     }
