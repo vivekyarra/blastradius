@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test, type TestContext } from 'node:test';
 import { loadConfig } from '../src/config.js';
-import { matrixPhase } from '../src/crew/matrix.js';
+import { matrixPhase, shouldRetryInfra } from '../src/crew/matrix.js';
 import { enqueueDependents, npmWeeklyDownloads, scoutDependents, scoutPhase, writeScoutConfig, type ScoutFetch } from '../src/crew/scout.js';
 import { openJobQueue } from '../src/state/job-queue.js';
 import { readRunLog, RunLog } from '../src/state/run-log.js';
@@ -147,4 +147,28 @@ test('matrix resume does not rerun completed jobs and renews parallel worker lea
   await matrix({ ...context, queue: reopened });
   assert.equal(jobs.at(-1), 'new');
   assert.equal(packs, 2);
+});
+test('matrix retries an infra-error exactly once before keeping it as the verdict', () => {
+  assert.equal(shouldRetryInfra({ verdict: 'infra-error' }, 0), true);
+  assert.equal(shouldRetryInfra({ verdict: 'infra-error' }, 1), false);
+  assert.equal(shouldRetryInfra({ verdict: 'newly-broken' }, 0), false);
+  assert.equal(shouldRetryInfra(null, 0), false);
+  assert.equal(shouldRetryInfra(['infra-error'], 0), false);
+});
+
+test('matrix requeues a first infra-error and keeps the second as the verdict', async (t) => {
+  const { config, runId, log } = await fixture(t);
+  config.dependents = [{ npmName: 'locked', repoUrl: 'https://github.com/fixture/fixture' }];
+  const queue = await openJobQueue(config.paths, runId);
+  await scoutPhase({ config, runId, log, queue, outputs: {} });
+  let calls = 0;
+  const matrix = matrixPhase(async ({ dependent }) => {
+    calls++;
+    return { npmName: dependent.npmName, commit: null, verdict: 'infra-error', baseline: [], candidate: [], error: 'EBUSY' };
+  }, () => ({ async run() { assert.fail('unexpected real sandbox'); }, async removeVolume() { assert.fail('unexpected removal'); } }),
+  () => ({ async packAt(ref) { return { ref, sha: ref, tarball: `${ref}.tgz`, builtBundle: false }; } }));
+  const counts = await matrix({ config, runId, log, queue, outputs: {} });
+  assert.equal(calls, 2);
+  assert.deepEqual(counts, { done: 1, dead: 0, failed: 0, queued: 0, leased: 0 });
+  assert.equal(log.history.filter(({ event }) => event === 'job.retried').length, 1);
 });

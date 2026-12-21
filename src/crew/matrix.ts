@@ -9,6 +9,12 @@ import type { PhaseHandlers } from './pipeline.js';
 
 type MakePacker = (...args: Parameters<typeof libraryPacker>) => Pick<ReturnType<typeof libraryPacker>, 'packAt'>;
 
+/** True for the first infra-error of a job, so it gets exactly one more attempt before the verdict sticks. */
+export function shouldRetryInfra(result: JsonValue, attempts: number): boolean {
+  const verdict = typeof result === 'object' && result !== null && !Array.isArray(result) ? result.verdict : undefined;
+  return verdict === 'infra-error' && attempts === 0;
+}
+
 export function matrixPhase(run = runDependent, makeSandbox = dockerSandbox, makePacker: MakePacker = libraryPacker): PhaseHandlers['matrix'] {
   return async ({ config, runId, log, queue }) => {
     const parallelism = Math.min(config.runner.parallelism, queue.pending().length);
@@ -60,6 +66,12 @@ export function matrixPhase(run = runDependent, makeSandbox = dockerSandbox, mak
           clearInterval(heartbeat);
         }
         if (renewalError !== undefined) throw renewalError;
+        if (shouldRetryInfra(result, lease.item.attempts)) {
+          // One retry for infrastructure noise (a killed container, a locked folder) before it counts as a verdict.
+          queue.fail(lease, new Error('infra-error; retrying once'));
+          log.append({ agent: 'runner', phase: 'matrix', item: lease.item.idempotencyKey, event: 'job.retried', detail: 'infra-error' });
+          continue;
+        }
         await queue.complete(lease, result);
       }
     }

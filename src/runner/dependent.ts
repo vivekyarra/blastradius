@@ -90,7 +90,8 @@ function dependentWorkspace({ config, runId, dependent, sandbox, runGit = git }:
   return { volume, run, install, inject };
 
   async function install(ref?: string): Promise<string> {
-    await rm(workspace, { recursive: true, force: true });
+    // Windows can hold a killed run's checkout open for a few seconds (EBUSY); retry instead of failing the job.
+    await rm(workspace, { recursive: true, force: true, maxRetries: 10, retryDelay: 1_000 });
     const commit = await checkout(workspace, ref === undefined ? dependent : { ...dependent, ref }, runGit);
     if (!inside(await realpath(workspace), await realpath(join(workspace, cwd)))) throw new Error('Subdirectory escapes checkout');
     if (dependent.setup?.length) await requirePass('setup', dependent.setup.join('\n'));
