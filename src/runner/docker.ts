@@ -134,12 +134,14 @@ function volumeScript(command: string, workdir: string, syncPaths: SandboxReques
 // npm retries flaky registry connections itself and stays quiet about funding, audits and updates.
 const sandboxEnv = ['CI=true', 'COREPACK_ENABLE_DOWNLOAD_PROMPT=0', 'COREPACK_ENABLE_STRICT=0', 'npm_config_fetch_retries=5',
   'npm_config_fetch_retry_mintimeout=20000', 'npm_config_fetch_retry_maxtimeout=120000', 'npm_config_update_notifier=false',
-  'npm_config_fund=false', 'npm_config_audit=false'].flatMap((pair) => ['--env', pair]);
+  'npm_config_fund=false', 'npm_config_audit=false',
+  // Task runners key results on sources and lockfiles, so a swapped library looks unchanged. Never replay a result.
+  'TURBO_FORCE=true', 'WIREIT_CACHE=none', 'NX_SKIP_NX_CACHE=true', 'NX_DAEMON=false'].flatMap((pair) => ['--env', pair]);
 
 // Put pnpm and yarn shims on PATH so lifecycle scripts like `pnpm run build` resolve inside installs and tests.
 const corepackShims = 'if command -v corepack >/dev/null; then mkdir -p /tmp/br-bin && corepack enable --install-directory /tmp/br-bin >/dev/null 2>&1 || true; fi; export PATH="/tmp/br-bin:$PATH"';
 
-function dockerRunArgs(name: string, image: string, request: SandboxRequest): string[] {
+function dockerRunArgs(name: string, image: string, request: SandboxRequest, cpus: number): string[] {
   const { workspace, cwd = '.', command, timeoutSeconds, volume, syncPaths } = request;
   const workdir = posix.join('/work', cwd);
   if (workdir !== '/work' && !workdir.startsWith('/work/')) throw new Error('Sandbox cwd must be inside /work');
@@ -156,13 +158,13 @@ function dockerRunArgs(name: string, image: string, request: SandboxRequest): st
     // Named volumes start owned by root. Only bootstrap ownership as root, then sync and run as the host user.
     script = `chown -- ${user} /work\nexec setpriv --reuid ${uid} --regid ${gid} --clear-groups bash -ec ${shellQuote(script)}`;
   }
-  return ['run', '--rm', '--init', '--name', name, '--cpus', '2', '--memory', '4g', '--pids-limit', '512',
+  return ['run', '--rm', '--init', '--name', name, '--cpus', String(cpus), '--memory', '4g', '--pids-limit', '512',
     ...ownership, ...sandboxEnv, '--security-opt', 'no-new-privileges', ...mounts, '--workdir', volume === undefined ? workdir : '/work', image,
     // The timeout inside the container also bounds orphaned work if the host process is killed.
     'timeout', '--signal=KILL', `${timeoutSeconds + 5}s`, 'bash', '-ec', script];
 }
 
-export function dockerSandbox(runId: string, image = DEFAULT_DOCKER_IMAGE, execute = dockerCommand): SandboxRunner {
+export function dockerSandbox(runId: string, image = DEFAULT_DOCKER_IMAGE, execute = dockerCommand, cpus = 2): SandboxRunner {
   const label = runLabel(runId);
   if (image.startsWith('-')) throw new Error('Invalid Docker image');
   return {
@@ -175,7 +177,7 @@ export function dockerSandbox(runId: string, image = DEFAULT_DOCKER_IMAGE, execu
     async run(request) {
       const { volume, logPath, timeoutSeconds } = request;
       const name = `blastradius-${runId}-${randomBytes(6).toString('hex')}`;
-      const args = dockerRunArgs(name, image, request);
+      const args = dockerRunArgs(name, image, request, cpus);
       await mkdir(dirname(logPath), { recursive: true });
       const output = await open(logPath, 'w');
       const started = performance.now();

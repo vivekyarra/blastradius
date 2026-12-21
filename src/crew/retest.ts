@@ -8,7 +8,7 @@ export type Retest = (dependent: string, sha: string, step: string) => Promise<S
 
 export function makeRetest(context: PhaseContext): Retest {
   const { config, runId } = context;
-  const sandbox = dockerSandbox(runId, config.runner.dockerImage);
+  const sandbox = dockerSandbox(runId, config.runner.dockerImage, undefined, config.runner.cpus);
   const packer = libraryPacker(config, runId, sandbox);
   return async (npmName, sha, step) => {
     const dependent = config.dependents.find((entry) => entry.npmName === npmName);

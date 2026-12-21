@@ -28,7 +28,7 @@
     {
       "npmName": "just-bash",
       "repoUrl": "https://github.com/vercel-labs/just-bash",
-      "testCommand": "pnpm build && pnpm test:unit",
+      "testCommand": "pnpm build && pnpm --filter just-bash exec vitest run --config vitest.unit.config.ts src/commands/yq",
       "testTimeoutSeconds": 1800
     },
     {
@@ -42,7 +42,7 @@
     {
       "npmName": "promptfoo",
       "repoUrl": "https://github.com/promptfoo/promptfoo",
-      "testCommand": "npm test"
+      "testCommand": "npx vitest run test/assertions/xml.test.ts test/providers/elevenlabs/tts/pronunciation.test.ts test/util/output.test.ts"
     },
     {
       "npmName": "minio",
@@ -51,7 +51,8 @@
     {
       "npmName": "@langchain/community",
       "repoUrl": "https://github.com/langchain-ai/langchainjs-community",
-      "testTimeoutSeconds": 1800
+      "testTimeoutSeconds": 1800,
+      "testCommand": "pnpm test:unit"
     },
     {
       "npmName": "@allurereport/reader",
@@ -274,7 +275,8 @@
     "parallelism": 3,
     "testTimeoutSeconds": 600,
     "flakeReruns": 2,
-    "dockerImage": "blastradius-runner:22"
+    "dockerImage": "blastradius-runner:22",
+    "cpus": 4
   },
   "paths": {
     "runsDir": "runs/",

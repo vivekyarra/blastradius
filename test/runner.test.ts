@@ -8,7 +8,7 @@ import { test, type TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { git } from '../src/library/git.js';
 import { libraryPacker } from '../src/library/packer.js';
-import { classifyVerdict, installCommand, runDependent, testCommandFor, type Verdict } from '../src/runner/dependent.js';
+import { classifyVerdict, installCommand, replayedFromCache, runDependent, testCommandFor, type Verdict } from '../src/runner/dependent.js';
 import { createDockerCommand, dockerSandbox, pruneRunVolumes, resolveDockerExecutable, type SandboxResult } from '../src/runner/docker.js';
 import { findInstalledCopies, injectPackage } from '../src/runner/injector.js';
 import { readRunLog, RunLog } from '../src/state/run-log.js';
@@ -22,7 +22,8 @@ async function temp(t: TestContext) {
 
 const sandboxEnv = ['CI=true', 'COREPACK_ENABLE_DOWNLOAD_PROMPT=0', 'COREPACK_ENABLE_STRICT=0', 'npm_config_fetch_retries=5',
   'npm_config_fetch_retry_mintimeout=20000', 'npm_config_fetch_retry_maxtimeout=120000', 'npm_config_update_notifier=false',
-  'npm_config_fund=false', 'npm_config_audit=false'].flatMap((pair) => ['--env', pair]);
+  'npm_config_fund=false', 'npm_config_audit=false',
+  'TURBO_FORCE=true', 'WIREIT_CACHE=none', 'NX_SKIP_NX_CACHE=true', 'NX_DAEMON=false'].flatMap((pair) => ['--env', pair]);
 const shims = 'if command -v corepack >/dev/null; then mkdir -p /tmp/br-bin && corepack enable --install-directory /tmp/br-bin >/dev/null 2>&1 || true; fi; export PATH="/tmp/br-bin:$PATH"';
 const pass: SandboxResult = { status: 'pass', exitCode: 0, durationMs: 5, logTail: ['fixture test'] };
 
@@ -560,5 +561,25 @@ test('trials restore checkout fidelity once and leave no BlastRadius files behin
   assert.deepEqual([...commands].filter(([, command]) => command.includes('reset --hard')).map(([step]) => step), ['install']);
   for (const step of ['inject-baseline-1', 'inject-candidate-1']) {
     assert.match(commands.get(step) ?? '', /^trap 'rm -rf -- .*\/work\/\.blastradius-\w+.*' EXIT\nnode /);
+    assert.match(commands.get(step) ?? '', /library\.tgz'\nfind \/work .*-name \.wireit.*-exec rm -rf/);
   }
+});
+
+test('a trial that only replays cached results is never accepted as a pass', async (t) => {
+  assert.ok(replayedFromCache(['  Time:    891ms \u001b[35m>>> FULL TURBO\u001b[0m']));
+  assert.ok(replayedFromCache(['\u2705 Ran 0 scripts and skipped 3 in 0.1s.']));
+  assert.ok(!replayedFromCache(['\u2705 Ran 2 scripts and skipped 0 in 133.9s.', 'Cached:    0 cached, 14 total']));
+  const root = await temp(t);
+  const config = await fixtureConfig(root);
+  const tarball = join(root, 'fixture.tgz');
+  await writeFile(tarball, 'fixture');
+  const result = await runDependent({ config, runId: 'replay', log: new RunLog(config.paths.runsDir, 'replay'),
+    dependent: { npmName: 'fixture', repoUrl: 'https://github.com/fixture/repo' }, tarballs: { baseline: tarball, candidate: tarball },
+    async runGit(workspace, ...args) { if (args[0] === 'checkout') await mkdir(workspace, { recursive: true }); return 'commit'; },
+    sandbox: { async run({ logPath }) {
+      return basename(logPath) === 'candidate-1.log' ? { ...pass, logTail: ['>>> FULL TURBO'] } : pass;
+    }, async removeVolume() { /* fixture */ } },
+  });
+  assert.equal(result.verdict, 'infra-error');
+  assert.match(result.error ?? '', /replayed cached results/);
 });

@@ -19,7 +19,7 @@ export function matrixPhase(run = runDependent, makeSandbox = dockerSandbox, mak
   return async ({ config, runId, log, queue }) => {
     const parallelism = Math.min(config.runner.parallelism, queue.pending().length);
     if (parallelism === 0) return queue.counts();
-    const sandbox = makeSandbox(runId, config.runner.dockerImage);
+    const sandbox = makeSandbox(runId, config.runner.dockerImage, undefined, config.runner.cpus);
     const selectionPath = runPath(config.paths.stateDir, runId, 'matrix-builds.json');
     const { baseline, candidate } = await readJson<Record<'baseline' | 'candidate', PackedLibrary>>(selectionPath) ?? await selectBuilds();
     const tarballs = { baseline: baseline.tarball, candidate: candidate.tarball };

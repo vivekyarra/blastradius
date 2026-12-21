@@ -134,6 +134,14 @@ async function checkoutOrClassify(workspace: string, dependent: Dependent, runGi
   }
 }
 
+// Local caches that would let a trial reuse results or bundles made with the previous library version.
+const purgeCaches = `find /work -name .git -prune -o -type d \\( -name .wireit -o -path '*/.turbo/cache' -o -path '*/.nx/cache' -o -path '*/node_modules/.cache' -o -path '*/node_modules/.vite' \\) -prune -exec rm -rf {} +`;
+
+/** True when a task runner reported that it only replayed earlier results instead of running anything. */
+export function replayedFromCache(lines: readonly string[]): boolean {
+  return lines.some((line) => /FULL TURBO|\bRan 0 scripts and skipped [1-9]/.test(line.replace(/\u001b\[[\d;]*m/g, '')));
+}
+
 function workName(npmName: string): string {
   const hash = createHash('sha256').update(npmName).digest('hex').slice(0, 12);
   return `${npmName.replace(/[^a-z0-9._-]/g, '-').slice(0, 70)}-${hash}`;
@@ -196,7 +204,7 @@ fi`;
       const folder = basename(staging);
       const assets = posix.join('/work', folder);
       // Leave nothing of ours in the dependent: a stray injector.mjs fails its linter and looks like a broken baseline.
-      await requirePass(`inject-${step}`, `trap ${shellQuote(`rm -rf -- ${shellQuote(assets)}`)} EXIT\nnode ${shellQuote(`${assets}/injector.mjs`)} /work ${shellQuote(config.target.npmName)} ${shellQuote(`${assets}/library.tgz`)}`, '.', [folder]);
+      await requirePass(`inject-${step}`, `trap ${shellQuote(`rm -rf -- ${shellQuote(assets)}`)} EXIT\nnode ${shellQuote(`${assets}/injector.mjs`)} /work ${shellQuote(config.target.npmName)} ${shellQuote(`${assets}/library.tgz`)}\n${purgeCaches}`, '.', [folder]);
     } finally {
       await rm(staging, { recursive: true, force: true });
     }
@@ -244,6 +252,8 @@ export async function runDependent(options: WorkspaceOptions & {
     const step = `${version}-${attempts.length + 1}`;
     if (inject) await workspace.inject(step, tarballs[version]);
     const outcome = await workspace.run(step, testCommandFor(dependent));
+    // A replayed result says nothing about the injected library, so it must never count as a pass.
+    if (inject && outcome.status === 'pass' && replayedFromCache(outcome.logTail)) throw new Error(`${step}: replayed cached results`);
     attempts.push(outcome);
     event(`${version}.${outcome.status === 'pass' ? 'pass' : 'fail'}`, `${outcome.status} (${outcome.durationMs}ms)`);
     if (outcome.status === 'timeout' || outcome.status === 'infra-error') throw new Error(`${step}: ${outcome.status}`);

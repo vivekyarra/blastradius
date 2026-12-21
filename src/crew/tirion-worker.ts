@@ -56,7 +56,7 @@ export function tirionWorker({ context, cluster, culprit, candidate, branch }: F
   const worktree = resolve(runPath(config.paths.stateDir, runId, 'fix-worktrees', cluster.cluster));
   const forkUrl = config.target.forkRepoUrl ?? DEFAULT_FORK_REPO;
   const fork = makeFork(forkUrl, worktree);
-  const testSandbox = makeSandbox(runId, config.runner.dockerImage);
+  const testSandbox = makeSandbox(runId, config.runner.dockerImage, undefined, config.runner.cpus);
   const title = `fix: restore compatibility broken by ${culprit.sha.slice(0, 12)} (BlastRadius ${runId})`;
   return { prepare, head, prompt, tirion, tests, commit, publish, gate };
 

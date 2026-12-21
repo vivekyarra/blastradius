@@ -49,6 +49,7 @@ const fileSchema = z.strictObject({
     testTimeoutSeconds: z.int().positive(),
     buildTimeoutSeconds: z.int().positive().default(900),
     flakeReruns: z.int().nonnegative(),
+    cpus: z.int().positive().optional(),
     dockerImage: nonempty.regex(/^[a-z0-9][a-z0-9./:_@-]*$/i).optional(),
   }),
   paths: z.strictObject({
