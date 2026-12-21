@@ -22,7 +22,12 @@ export function verifyPhase(factory = makeRetest): PhaseHandlers['verify'] {
   return async (context) => checkpoint(artifact(context, 'verify.json'), async () => {
     const judged = await readJson<JudgedCluster[]>(artifact(context, 'judge.json')) ?? [];
     const fixes = await readJson<FixedCluster[]>(artifact(context, 'fixer.json')) ?? [];
-    const compatible = matrixResults(context).filter(({ verdict }) => verdict === 'compatible').map(({ npmName }) => npmName).sort();
+    // Keep the original code-unit indices for checkpoint filenames, even when
+    // the locale-aware order of compatible retests differs.
+    const compatible = matrixResults(context).filter(({ verdict }) => verdict === 'compatible').map(({ npmName }) => npmName)
+      .sort((a, b) => a < b ? -1 : a > b ? 1 : 0)
+      .map((dependent, index) => ({ dependent, index }))
+      .sort((a, b) => a.dependent.localeCompare(b.dependent));
     const retest = factory(context);
     const output = [];
     for (const { cluster, dependents } of judged.filter(({ blame }) => blame === 'library-regression')) {
@@ -31,13 +36,13 @@ export function verifyPhase(factory = makeRetest): PhaseHandlers['verify'] {
       const sha = attempt?.sha ?? null;
       const tests: VerificationTest[] = [];
       if (sha) {
-        const selected = [...dependents.map((dependent) => ({ dependent, was: 'newly-broken' as const })),
-          ...compatible.map((dependent) => ({ dependent, was: 'compatible' as const }))];
-        for (const [index, test] of selected.entries()) {
+        const selected = [...dependents.map((dependent, index) => ({ dependent, was: 'newly-broken' as const, index })),
+          ...compatible.map(({ dependent, index }) => ({ dependent, was: 'compatible' as const, index: dependents.length + index }))];
+        for (const { dependent, was, index } of selected) {
           const step = `verify-${cluster}-${index}-${sha}`;
           const status = await checkpoint(artifact(context, 'verify', `${step}.json`), () =>
-            retest(test.dependent, sha, step).catch(() => 'infra-error' as const));
-          tests.push({ ...test, status });
+            retest(dependent, sha, step).catch(() => 'infra-error' as const));
+          tests.push({ dependent, was, status });
         }
       }
       const result = verificationVerdict(tests, attempt?.libraryTests ?? false, attempt?.gate.gate ?? 'unverified');

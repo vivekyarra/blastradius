@@ -17,24 +17,52 @@ function normalize(value: string): string {
     .replace(/\b\d+(?:\.\d+)*\b/g, '<n>').replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
+function frameSite(frame: string): string | undefined {
+  for (const match of frame.matchAll(/[^\\/():\s]+/g)) {
+    const [name] = match;
+    const end = match.index + name.length;
+    if (frame[end] === ':' && /\d/.test(frame.charAt(end + 1)) && /.\.[cm]?[jt]sx?$/.test(name)) return name;
+  }
+}
+
+function frameFunction(frame: string): string | undefined {
+  const text = frame.trim();
+  const start = /^at\s+/.exec(text)?.[0].length;
+  if (start === undefined) return undefined;
+  const name = text.slice(start);
+  const lineEnd = name.search(/[\r\n\u2028\u2029]/);
+  for (const space of name.matchAll(/\s+/g)) {
+    if (lineEnd !== -1 && space.index > lineEnd) break;
+    if (name[space.index + space[0].length] === '(') return name.slice(0, space.index);
+  }
+  // If the frame begins with an opening parenthesis, the original pattern could
+  // use one character of the leading whitespace as the name, leaving a separator.
+  if (name.startsWith('(')) {
+    for (let i = start - 2; i > 2; i--) {
+      const char = text.charAt(i);
+      if (/./.test(char)) return char;
+    }
+  }
+}
+
 export function failureSignature(result: DependentResult): string {
   const lines = result.candidate.find(({ status }) => status === 'fail')?.logTail ?? [];
   const message = lines.map((line) => errorLine.exec(line)?.[0]).find(Boolean)
     ?? lines.find((line) => /\b(?:fail(?:ed)?|not ok|expected)\b/i.test(line)) ?? result.error ?? 'Unknown failure';
   const frame = lines.find((line) => /^\s*at\s+/.test(line) && !/(?:node:|node_modules|<anonymous>)/.test(line));
-  const site = frame?.match(/([^\\/():\s]+\.[cm]?[jt]sx?):\d+/)?.[1];
-  const fn = frame?.trim().match(/^at\s+(.+?)\s+\(/)?.[1];
+  const site = frame === undefined ? undefined : frameSite(frame);
+  const fn = frame === undefined ? undefined : frameFunction(frame);
   return `${normalize(message)} | ${normalize([fn, site].filter(Boolean).join(' ') || '(no app frame)')}`;
 }
 
 export function clusterFailures(results: DependentResult[]) {
-  const groups = new Map<string, DependentResult[]>();
+  const groups = new Map<string, [DependentResult, ...DependentResult[]]>();
   for (const result of results) {
     if (result.verdict !== 'newly-broken') continue;
     const signature = failureSignature(result);
-    const group = groups.get(signature) ?? [];
-    group.push(result);
-    groups.set(signature, group);
+    const group = groups.get(signature);
+    if (group) group.push(result);
+    else groups.set(signature, [result]);
   }
   return [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([signature, members]) => ({
     cluster: createHash('sha256').update(signature).digest('hex').slice(0, 16), signature,
@@ -94,7 +122,7 @@ export function judgePhase(agent?: CrewAgent, commits: CommitReader = readCommit
     const verdicts: JudgedCluster[] = [];
     for (const group of groups) {
       const { cluster, signature, members } = group;
-      const fastest = members.reduce((best, current) => duration(current) < duration(best) ? current : best);
+      const fastest = members.reduce((best, current) => duration(current) < duration(best) ? current : best, members[0]);
       const failingTail = tail(fastest.candidate.find(({ status }) => status === 'fail')?.logTail);
       const result = await checkpoint(artifact(context, 'judge', `${cluster}.json`), async () => ({
         ...await judgeGroup(group, redact(JSON.stringify({ cluster, signature, library: config.target.npmName,

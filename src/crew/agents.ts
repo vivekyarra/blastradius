@@ -55,7 +55,11 @@ export function redact(text: string): string {
   const secrets = Object.entries(process.env).filter(([name, value]) =>
     /(?:TOKEN|API_KEY|PASSWORD|SECRET)/i.test(name) && value && value.length >= 6);
   return secrets.reduce((safe, [, value]) => safe.replaceAll(value ?? '', '[redacted]'), text)
-    .replace(/https?:\/\/[^\s/@]+:[^\s/@]+@/gi, 'https://[redacted]@')
+    .replace(/https?:\/\/([^\s/@]+)@/gi, (url: string, userinfo: string) => {
+      // The separator needs a nonempty username and password; either may contain colons.
+      const colon = userinfo.indexOf(':', 1);
+      return colon !== -1 && colon < userinfo.length - 1 ? 'https://[redacted]@' : url;
+    })
     .replace(/\bBearer\s+[\w.+/=-]+/gi, 'Bearer [redacted]')
     .replace(/\b(?:gh[pousr]_\w+|github_pat_\w+|sk-[\w-]{12,}|eyJ[\w-]+\.[\w-]+\.[\w-]+)\b/g, '[redacted]');
 }

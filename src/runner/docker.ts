@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { createReadStream } from 'node:fs';
+import { accessSync, constants, createReadStream, realpathSync, statSync } from 'node:fs';
 import { mkdir, open } from 'node:fs/promises';
-import { dirname, posix, resolve } from 'node:path';
+import { dirname, posix, resolve, win32 } from 'node:path';
 import { createInterface } from 'node:readline';
 import { DEFAULT_DOCKER_IMAGE } from '../config.js';
 import { runPath } from '../state/run-path.js';
@@ -33,11 +33,53 @@ export interface SandboxRunner {
 
 type DockerCommand = (args: string[], fd: number | 'ignore' | 'inherit', signal: AbortSignal) => Promise<number | null>;
 
-const dockerCommand: DockerCommand = (args, fd, signal) => new Promise((resolveExit, reject) => {
-  const child = spawn('docker', args, { stdio: ['ignore', fd, fd], signal, windowsHide: true });
+type DockerLaunch = (executable: string, ...args: Parameters<DockerCommand>) => ReturnType<DockerCommand>;
+
+function executableFile(candidate: string): string | undefined {
+  try {
+    const path = realpathSync(candidate);
+    if (!statSync(path).isFile()) return undefined;
+    accessSync(path, constants.X_OK);
+    return path;
+  } catch { return undefined; }
+}
+
+export function resolveDockerExecutable(env = process.env, platform = process.platform, find = executableFile): string {
+  const windows = platform === 'win32';
+  const path = windows ? win32 : posix;
+  const absolute = (value: string) => path.isAbsolute(value) && (!windows || path.parse(value).root.length > 1);
+  const override = env.BLASTRADIUS_DOCKER;
+  if (override !== undefined) {
+    if (!absolute(override)) throw new Error('BLASTRADIUS_DOCKER must be an absolute executable path');
+    const executable = find(override);
+    if (!executable) throw new Error('BLASTRADIUS_DOCKER does not point to an executable file');
+    return executable;
+  }
+  const standard = windows
+    ? [win32.join(env.ProgramFiles || 'C:\\Program Files', 'Docker', 'Docker', 'resources', 'bin')]
+    : ['/usr/bin', '/usr/local/bin'];
+  const fallback = (env.PATH ?? env.Path ?? '').split(path.delimiter).map((entry) => entry.replace(/^"|"$/g, ''));
+  const name = windows ? 'docker.exe' : 'docker';
+  for (const dir of new Set([...standard, ...fallback])) {
+    if (!absolute(dir)) continue;
+    const executable = find(path.join(dir, name));
+    if (executable) return executable;
+  }
+  throw new Error('Docker executable not found; install Docker or set BLASTRADIUS_DOCKER to its absolute path');
+}
+
+const launchDocker: DockerLaunch = (executable, args, fd, signal) => new Promise((resolveExit, reject) => {
+  const child = spawn(executable, args, { stdio: ['ignore', fd, fd], signal, windowsHide: true });
   child.once('error', reject);
   child.once('close', resolveExit);
 });
+
+export function createDockerCommand(resolveExecutable = resolveDockerExecutable, launch = launchDocker): DockerCommand {
+  let executable: Promise<string> | undefined;
+  return async (...args) => launch(await (executable ??= Promise.resolve().then(() => resolveExecutable())), ...args);
+}
+
+const dockerCommand = createDockerCommand();
 
 async function tail(path: string): Promise<string[]> {
   const lines: string[] = [];

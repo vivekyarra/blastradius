@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { scriptedModel } from '@future-agi/omega-core/testing';
-import { omegaAgent, resolveOpenAI } from '../src/crew/agents.js';
+import { omegaAgent, redact, resolveOpenAI } from '../src/crew/agents.js';
 import { artifact } from '../src/crew/artifacts.js';
 import { bisectCluster, bisectPhase } from '../src/crew/bisect.js';
 import { fixBranch, fixCluster, fixerPhase, type FixWorker } from '../src/crew/fixer.js';
@@ -63,8 +63,46 @@ test('normalizes error paths, addresses and line numbers, but keeps the first ap
   assert.match(failureSignature(member('unknown', 1, [])), /unknown failure.*no app frame/);
 });
 
+test('HTTP userinfo redaction preserves the prior match boundaries', () => {
+  const examples = [
+    ['http://alice:abc123@host/path', 'https://[redacted]@host/path'],
+    ['HTTPS://alice:a:b@host and https://a:@host', 'https://[redacted]@host and https://a:@host'],
+    ['http://:value@host http://::value@host', 'http://:value@host https://[redacted]@host'],
+    ['https://alice@host https://alice::@host', 'https://alice@host https://[redacted]@host'],
+    ['http://alice:a b@host http://alice:a/b@host', 'http://alice:a b@host http://alice:a/b@host'],
+  ] as const;
+  for (const [input, expected] of examples) assert.equal(redact(input), expected);
+});
+
+test('Judge frame parsing preserves the first file and function matches', () => {
+  const examples = [
+    ['at async load (C:\\dev\\app.test.ctsx:12:9)', 'async load app.test.ctsx'],
+    ['at /work/plain.mjs:12:9', 'plain.mjs'],
+    ['at run (read.txt:42) (./ok.jsx:1:2)', 'run ok.jsx'],
+    ['at run (/work/bad.js:x) (./ok.ts:1:2)', 'run ok.ts'],
+    ['at run   \n (/work/fn.ts:3)', 'run fn.ts'],
+    ['at run\n above (/work/fn.ts:3)', 'fn.ts'],
+    ['at   (no source)', ''],
+    ['at (/work/.js:3)', '(no app frame)'],
+    ['at fn (/work/example.json:3)', 'fn'],
+  ] as const;
+  for (const [frame, expected] of examples) {
+    assert.equal(failureSignature(member('fixture', 1, ['TypeError: broken', frame])), `typeerror: broken | ${expected}`);
+  }
+});
+
+test('userinfo and stack-frame scanners finish promptly on long near-misses', () => {
+  const long = 'x'.repeat(200_000);
+  const url = `http://${':'.repeat(150_000)}${long}`;
+  const frame = `at ${long}.tsx:x${' '.repeat(150_000)}[not a frame]`;
+  const start = performance.now();
+  assert.equal(redact(url), url);
+  assert.equal(failureSignature(member('fixture', 1, ['TypeError: broken', frame])), 'typeerror: broken | (no app frame)');
+  assert.ok(performance.now() - start < 2_000, 'scanners should take well under two seconds');
+});
+
 test('Judge retries invalid Omega outputs, rejects invalid explanations, and overrides clear infrastructure errors', async (t) => {
-  const { context } = await fixture(t, [member('slow'), member('fast', 1)]);
+  const { context } = await fixture(t, [member('slow'), member('fast', 1), member('fast-tie', 1)]);
   const group = clusterFailures([member('slow')])[0]!;
   const output = JSON.stringify(decision(group.cluster));
   const scripted = scriptedModel({ turns: [{ content: 'invalid JSON' }, { content: output }] });
@@ -150,6 +188,24 @@ test('Fixer checkpoints Tirion, resumes a failed round, and hands gate issues ba
   assert.deepEqual(await summaryPhase({ ...context, outputs: { verify: verified } }), {
     matrix: context.queue.counts(), verdicts: { 'newly-broken': 1, compatible: 1 }, clusters: 1, proven: 1, unproven: 0,
   });
+});
+
+test('verification uses locale order but still reads the original per-dependent checkpoint', async (t) => {
+  const names = ['green-a', 'green_a'];
+  const { context } = await fixture(t, names.map((name) => ({ ...member(name), verdict: 'compatible' })));
+  await writeJsonAtomic(artifact(context, 'judge.json'), [{ ...decision('fixture'), dependents: ['broken'] }]);
+  await writeJsonAtomic(artifact(context, 'fixer.json'), [{ cluster: 'fixture', attempts: [{
+    pr, sha: 'fix', gate: emptyGate('passed'), libraryTests: true,
+  }] }]);
+  await writeJsonAtomic(artifact(context, 'verify', 'verify-fixture-1-fix.json'), 'fail');
+  const called: string[] = [];
+  const verify = verifyPhase(() => async (name) => { called.push(name); return 'pass'; });
+  const result = await verify(context);
+  assert.deepEqual(called, ['broken', 'green_a']);
+  const order = [...names].sort((a, b) => a.localeCompare(b));
+  assert.deepEqual(result, [{ cluster: 'fixture', sha: 'fix', pr, verdict: 'fix-unproven',
+    reasons: ['green-a (compatible): fail'], tests: [{ dependent: 'broken', was: 'newly-broken', status: 'pass' },
+      ...order.map((dependent) => ({ dependent, was: 'compatible', status: dependent === 'green-a' ? 'fail' : 'pass' }))] }]);
 });
 
 test('verification requires all four gates, and default phases complete an empty run', async (t) => {

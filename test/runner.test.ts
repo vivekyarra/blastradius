@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { writeSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { git } from '../src/library/git.js';
 import { libraryPacker } from '../src/library/packer.js';
 import { classifyVerdict, runDependent, type Verdict } from '../src/runner/dependent.js';
-import { dockerSandbox, pruneRunVolumes, type SandboxResult } from '../src/runner/docker.js';
+import { createDockerCommand, dockerSandbox, pruneRunVolumes, resolveDockerExecutable, type SandboxResult } from '../src/runner/docker.js';
 import { findInstalledCopies, injectPackage } from '../src/runner/injector.js';
 import { readRunLog, RunLog } from '../src/state/run-log.js';
 import { fixtureConfig } from './fixtures/crew.js';
@@ -70,6 +70,54 @@ test('injector swaps every nested and pnpm copy, without following external link
   assert.equal(actual.length, 3);
   assert.equal(await readFile(join(external, 'stale.js'), 'utf8'), 'stale');
   await assert.rejects(injectPackage(workspace, 'absent', '/work/fixture.tgz'), /No installed copies/);
+});
+
+test('Docker resolution prefers standard installations and ignores relative PATH entries', () => {
+  const windowsBin = 'C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe';
+  const seen: string[] = [];
+  const found = resolveDockerExecutable({ PATH: '"C:\\alternate";.' }, 'win32', (candidate) => {
+    seen.push(candidate);
+    return candidate === windowsBin ? candidate : undefined;
+  });
+  assert.equal(found, windowsBin);
+  assert.deepEqual(seen, [windowsBin]);
+  seen.length = 0;
+  assert.equal(resolveDockerExecutable({ PATH: ':.:local/bin:/opt/docker/bin' }, 'linux', (candidate) => {
+    seen.push(candidate);
+    return candidate === '/opt/docker/bin/docker' ? candidate : undefined;
+  }), '/opt/docker/bin/docker');
+  assert.deepEqual(seen, ['/usr/bin/docker', '/usr/local/bin/docker', '/opt/docker/bin/docker']);
+  assert.throws(() => resolveDockerExecutable({ PATH: '.' }, 'linux', () => undefined), /Docker executable not found/);
+});
+
+test('Docker override requires an absolute executable file', async (t) => {
+  const dir = await temp(t);
+  const executable = join(dir, process.platform === 'win32' ? 'container-tool.exe' : 'container-tool');
+  await writeFile(executable, 'fixture');
+  await chmod(executable, 0o755);
+  assert.equal(resolveDockerExecutable({ BLASTRADIUS_DOCKER: executable }), await realpath(executable));
+  assert.throws(() => resolveDockerExecutable({ BLASTRADIUS_DOCKER: dir }), /does not point to an executable file/);
+  assert.throws(() => resolveDockerExecutable({ BLASTRADIUS_DOCKER: './docker' }), /must be an absolute/);
+  assert.throws(() => resolveDockerExecutable({ BLASTRADIUS_DOCKER: '\\docker.exe' }, 'win32'), /must be an absolute/);
+  if (process.platform !== 'win32') {
+    await chmod(executable, 0o644);
+    assert.throws(() => resolveDockerExecutable({ BLASTRADIUS_DOCKER: executable }), /does not point to an executable file/);
+  }
+});
+
+test('Docker launches concurrent commands with the same once-resolved executable', async (t) => {
+  const dir = await temp(t);
+  const signal = new AbortController().signal;
+  let binary = join(dir, 'docker');
+  const first = binary;
+  let lookups = 0;
+  const commands: unknown[][] = [];
+  const command = createDockerCommand(() => { lookups++; return binary; }, async (...args) => { commands.push(args); return 0; });
+  await Promise.all([command(['info'], 'ignore', signal), command(['version'], 'inherit', signal)]);
+  binary = join(dir, 'replacement');
+  await command(['ps'], 1, signal);
+  assert.equal(lookups, 1);
+  assert.deepEqual(commands, [[first, ['info'], 'ignore', signal], [first, ['version'], 'inherit', signal], [first, ['ps'], 1, signal]]);
 });
 
 test('Docker passes resource bounds, keeps only the latest 200 lines and force-removes the container', async (t) => {

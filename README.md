@@ -20,7 +20,7 @@ The checked-in comparison is `v5.6.0` → `v5.7.0` against a pinned `@aws-sdk/xm
 
 ## Setup
 
-- Node.js **22.18+**, Git, and a running Docker daemon. The runner needs network access for checkouts and package installs.
+- Node.js **22.18+**, Git, and a running Docker daemon. The runner needs network access for checkouts and package installs. For a custom Docker installation, set `BLASTRADIUS_DOCKER` to the absolute executable path.
 - Run `npm ci`, `npm run build`, and optionally `npm link` to install the `blastradius` command locally. Without linking, use `node dist/src/cli.js` in place of `blastradius`.
 - Run `omega login` for model calls. For repair runs, install Tirion, sign it in, and authenticate `gh` with access to the configured **library fork**. Configure `target.forkRepoUrl` and `sonar.libraryProjectKey` for a fork with PR analysis enabled.
 - Copy `.env.example` to `.env` and set `SONAR_TOKEN`. Load it with `node --env-file=.env dist/src/cli.js night ...`, or export it in the shell before using the linked command. Do not put tokens in `blastradius.config.json`. Without a usable SonarQube credential/analysis, a fix cannot be marked proven.
