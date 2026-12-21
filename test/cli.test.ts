@@ -1,17 +1,23 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { RunLog } from '../src/state/run-log.js';
 
 const cli = fileURLToPath(new URL('../src/cli.js', import.meta.url));
 const cwd = fileURLToPath(new URL('../../', import.meta.url));
 
 function run(...args: string[]) {
+  return runFrom(cwd, ...args);
+}
+
+function runFrom(directory: string, ...args: string[]) {
   const result = spawnSync(process.execPath, [cli, ...args], {
-    cwd,
+    cwd: directory,
     encoding: 'utf8',
     env: { ...process.env, SONAR_TOKEN: 'do-not-print-this-token' },
   });
@@ -56,10 +62,48 @@ test('prints config errors and exits 1 for invalid or missing files', async (t) 
 });
 
 test('rejects unknown commands, flags and extra positional arguments', () => {
-  for (const args of [['run'], ['--unknown'], ['validate-config', 'first.json', 'extra']]) {
+  for (const args of [['run'], ['--unknown'], ['validate-config', 'first.json', 'extra'], ['validate-config', '--follow'], ['log']]) {
     const { status, stdout, stderr } = run(...args);
     assert.equal(status, 1);
     assert.equal(stdout, '');
     assert.match(stderr, /Usage: blastradius|Unknown option/);
+  }
+});
+
+test('prints and follows the configured run log', { timeout: 10_000 }, async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'blastradius-cli-log-'));
+  t.after(() => rm(dir, { recursive: true }));
+  const config = JSON.parse(await readFile(join(cwd, 'blastradius.config.json'), 'utf8')) as object;
+  const runsDir = join(dir, 'custom-runs');
+  await writeFile(join(dir, 'blastradius.config.json'), JSON.stringify({ ...config, paths: { runsDir, stateDir: 'state' } }));
+  const log = new RunLog(runsDir, 'demo');
+  log.append({ agent: 'crew', phase: 'run', event: 'run.started' });
+  const { status, stdout, stderr } = runFrom(dir, 'log', 'demo');
+  assert.equal(status, 0);
+  assert.equal(stderr, '');
+  assert.match(stdout, /^\d{2}:\d{2}:\d{2}  crew  run  run.started\r?\n$/);
+  assert.equal(runFrom(dir, 'log', 'missing').stdout, '');
+  assert.match(runFrom(dir, 'log', '../outside').stderr, /Invalid run ID/);
+
+  const child = spawn(process.execPath, [cli, 'log', 'demo', '--follow'], { cwd: dir, stdio: ['ignore', 'pipe', 'inherit'] });
+  const exited = once(child, 'close');
+  const stop = () => child.kill('SIGKILL');
+  t.signal.addEventListener('abort', stop, { once: true });
+  let output = '';
+  let appended = false;
+  try {
+    for await (const chunk of child.stdout.setEncoding('utf8')) {
+      output += chunk;
+      if (!appended && output.includes('run.started')) {
+        log.append({ agent: 'crew', phase: 'run', event: 'run.finished' });
+        appended = true;
+      }
+      if (output.includes('run.finished')) break;
+    }
+    assert.match(output, /^\d{2}:\d{2}:\d{2}  crew  run  run.started\r?\n\d{2}:\d{2}:\d{2}  crew  run  run.finished\r?\n$/);
+  } finally {
+    stop();
+    await exited;
+    t.signal.removeEventListener('abort', stop);
   }
 });
