@@ -7,8 +7,7 @@ import { readJson, writeJsonAtomic } from '../state/atomic.js';
 import { openJobQueue, type JobQueue, type JobQueueOptions } from '../state/job-queue.js';
 import { RunLog, type LogAgent } from '../state/run-log.js';
 import { runPath } from '../state/run-path.js';
-import { matrixPhase } from './matrix.js';
-import { scoutPhase } from './scout.js';
+import { phaseHandlers } from './handlers.js';
 
 const phases = ['scout', 'matrix', 'judge', 'bisect', 'fix', 'verify', 'report'] as const;
 export type Phase = typeof phases[number];
@@ -18,7 +17,7 @@ const agents: Record<Phase, LogAgent> = {
   verify: 'gatekeeper', report: 'herald',
 };
 
-interface PhaseContext {
+export interface PhaseContext {
   config: Config;
   runId: string;
   log: RunLog;
@@ -29,7 +28,7 @@ interface PhaseContext {
 export type PhaseHandlers = Record<Phase, (context: PhaseContext) => Promise<JsonValue>>;
 
 type CrewOptions = Pick<PhaseContext, 'config' | 'runId'> & {
-  handlers: Pick<PhaseHandlers, 'judge' | 'bisect' | 'fix' | 'verify' | 'report'> & Partial<Pick<PhaseHandlers, 'scout' | 'matrix'>>;
+  handlers?: Partial<PhaseHandlers>;
   queueOptions?: Omit<JobQueueOptions, 'reclaimInterrupted'>;
 };
 
@@ -85,7 +84,7 @@ export async function runCrew({ config, runId, handlers, queueOptions }: CrewOpt
     ...queueOptions,
     reclaimInterrupted: true,
   });
-  const tools = registerTools({ config, runId, log, queue }, { scout: scoutPhase, matrix: matrixPhase(), ...handlers });
+  const tools = registerTools({ config, runId, log, queue }, { ...phaseHandlers, ...handlers });
   const runner = new AgentWorkflowRunner({
     runtime: new OmegaRuntime({ tools }),
     onEvent: async (event) => {

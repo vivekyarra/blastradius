@@ -49,7 +49,7 @@ export function matrixPhase(run = runDependent, makeSandbox = dockerSandbox, mak
         let result: JsonValue;
         try {
           const dependent = dependentSchema.parse(lease.item.payload);
-          result = await run({ config, runId, log, sandbox, tarballs, dependent });
+          result = await run({ config, runId, log, sandbox, tarballs, dependent, retainInstall: true });
         } catch (error) {
           if (renewalError !== undefined) throw renewalError;
           queue.fail(lease, error);

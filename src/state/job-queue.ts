@@ -76,6 +76,9 @@ export async function openJobQueue(
       queue.expireLeases();
       return queue.list().filter(({ state }) => state === 'queued' || state === 'leased');
     },
+    results(): JsonValue[] {
+      return queue.list({ state: 'done' }).flatMap(({ result }) => result?.value === undefined ? [] : [result.value]);
+    },
     counts(): Counts {
       queue.expireLeases();
       const counts = { queued: 0, leased: 0, done: 0, failed: 0, dead: 0 };

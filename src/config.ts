@@ -6,6 +6,10 @@ export const DEFAULT_CONFIG_PATH = 'blastradius.config.json';
 const nonempty = z.string().trim().min(1);
 const npmName = z.string().max(214).regex(/^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/, 'Expected an npm package name');
 const repoUrl = z.url({ protocol: /^(?:https?|ssh|git)$/ });
+export const DEFAULT_AGENT_MODEL = 'gpt-5.6-terra';
+export const DEFAULT_FORK_REPO = 'https://github.com/vivekyarra/fast-xml-parser.git';
+export const DEFAULT_LIBRARY_PROJECT = 'vivekyarra_fast-xml-parser';
+const githubFork = z.string().regex(/^https:\/\/github\.com\/[\w-]+\/[\w.-]+(?:\.git)?\/?$/, 'Expected a GitHub HTTPS repository URL');
 
 export const DEFAULT_DOCKER_IMAGE = 'node:22-bookworm';
 
@@ -30,7 +34,9 @@ export const configSchema = z.strictObject({
     repoUrl,
     baselineRef: nonempty,
     candidateRef: nonempty,
+    forkRepoUrl: githubFork.optional(),
   }),
+  agents: z.strictObject({ model: nonempty }).optional(),
   dependents: z.array(dependentSchema),
   runner: z.strictObject({
     parallelism: z.int().positive(),
@@ -46,6 +52,7 @@ export const configSchema = z.strictObject({
   sonar: z.strictObject({
     organization: nonempty,
     projectKey: nonempty,
+    libraryProjectKey: nonempty.optional(),
   }),
 });
 

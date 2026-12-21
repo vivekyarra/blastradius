@@ -3,7 +3,11 @@
     "npmName": "fast-xml-parser",
     "repoUrl": "https://github.com/NaturalIntelligence/fast-xml-parser",
     "baselineRef": "v5.6.0",
-    "candidateRef": "v5.7.0"
+    "candidateRef": "v5.7.0",
+    "forkRepoUrl": "https://github.com/vivekyarra/fast-xml-parser.git"
+  },
+  "agents": {
+    "model": "gpt-5.6-terra"
   },
   "dependents": [
     {
@@ -29,6 +33,7 @@
   },
   "sonar": {
     "organization": "vivekyarra",
-    "projectKey": "vivekyarra_blastradius"
+    "projectKey": "vivekyarra_blastradius",
+    "libraryProjectKey": "vivekyarra_fast-xml-parser"
   }
 }

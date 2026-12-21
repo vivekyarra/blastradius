@@ -28,6 +28,7 @@ export type SandboxResult = {
 export interface SandboxRunner {
   run(request: SandboxRequest): Promise<SandboxResult>;
   removeVolume(name: string): Promise<void>;
+  hasVolume?(name: string): Promise<boolean>;
 }
 
 type DockerCommand = (args: string[], fd: number | 'ignore' | 'inherit', signal: AbortSignal) => Promise<number | null>;
@@ -114,6 +115,9 @@ export function dockerSandbox(runId: string, image = DEFAULT_DOCKER_IMAGE, execu
   const label = runLabel(runId);
   if (image.startsWith('-')) throw new Error('Invalid Docker image');
   return {
+    async hasVolume(name) {
+      return await execute(['volume', 'inspect', volumeName(name)], 'ignore', AbortSignal.timeout(15_000)) === 0;
+    },
     async removeVolume(name) {
       await remove(['volume', 'rm', '-f', volumeName(name)]);
     },

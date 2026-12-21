@@ -94,8 +94,8 @@ export async function writeScoutConfig(path: string, config: Config, discovered:
   for (const dependent of [...config.dependents, ...discovered]) {
     if (!entries.has(dependent.npmName)) entries.set(dependent.npmName, dependent);
   }
-  const { organization, projectKey } = config.sonar;
-  await writeJsonAtomic(path, { ...config, dependents: [...entries.values()], sonar: { organization, projectKey } }, 2);
+  const { organization, projectKey, libraryProjectKey } = config.sonar;
+  await writeJsonAtomic(path, { ...config, dependents: [...entries.values()], sonar: { organization, projectKey, libraryProjectKey } }, 2);
 }
 
 export const scoutPhase: PhaseHandlers['scout'] = async ({ config, log, queue }) => {

@@ -8,6 +8,7 @@ import { git, type Git } from './git.js';
 
 export type PackedLibrary = { ref: string; sha: string; builtBundle: boolean; tarball: string };
 export type LibraryCommit = { sha: string; subject: string };
+export type CommitDetails = LibraryCommit & { authorDate: string; changedFiles: string[] };
 
 export function parseCommitList(output: string): LibraryCommit[] {
   return output.split(/\r?\n/).filter(Boolean).map((line) => {
@@ -102,6 +103,15 @@ export function libraryPacker(config: Config, runId: string, sandbox: SandboxRun
   }
 
   return {
+    repo,
+    async details(entry: LibraryCommit): Promise<CommitDetails> {
+      const sha = await commit(entry.sha);
+      const [date, files] = await Promise.all([
+        runGit(repo, 'show', '-s', '--format=%aI', sha),
+        runGit(repo, 'diff-tree', '--root', '--first-parent', '-m', '-r', '--no-commit-id', '--name-only', '-z', sha, '--'),
+      ]);
+      return { ...entry, authorDate: date.trim(), changedFiles: [...new Set(files.split('\0').filter(Boolean))] };
+    },
     async packAt(ref: string): Promise<PackedLibrary> {
       const sha = await commit(ref);
       let pending = packing.get(sha);

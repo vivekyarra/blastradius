@@ -2,7 +2,7 @@
 
 BlastRadius is intended to help library maintainers answer which downstream projects would break if they released a candidate commit. The planned workflow compares real dependent test suites against the last release and the candidate.
 
-The Scout can populate the downstream list from npm metadata. The Runner builds both library versions and runs the configured downstream test suites in Docker. The later crew phases (judge through report) still require caller-supplied handlers.
+The Scout can populate the downstream list from npm metadata. The Runner compares both library versions in Docker. The crew then groups regressions, bisects library history, delegates repairs to Tirion, checks the SonarQube Cloud gate, and retests fixes against downstream projects.
 
 ## Setup
 
@@ -20,9 +20,17 @@ Omit `path` to validate `blastradius.config.json` in the current directory. If n
 
 Run `blastradius scout --limit 10` to add up to 10 dependents with GitHub repositories, real test scripts, and dependency ranges that intersect the baseline major. Scout keeps existing entries and prints the run ID for its decision log.
 
-Pass `config`, `runId`, and handlers for `judge`, `bisect`, `fix`, `verify`, and `report` to `runCrew`. The default Scout phase enqueues the configured dependents and the matrix phase drains the durable queue. Callers can still override either phase. Set a dependent's `skip` to exclude it, `ref` for a fixed checkout, and `subdirectory` with `sparse: true` to install a standalone harness. Its `setup` commands run before installation and `testCommand` defaults to `npm test`.
+Pass `config` and `runId` to `runCrew` (exported by `src/crew/pipeline.ts`). It uses the real `phaseHandlers` from `src/crew/handlers.ts`; callers can override any phase with `handlers`. The default Scout enqueues the configured dependents and the matrix drains the durable queue. Set a dependent's `skip` to exclude it, `ref` for a fixed checkout, and `subdirectory` with `sparse: true` to install a standalone harness. Its `setup` commands run before installation and `testCommand` defaults to `npm test`.
 
 Running the matrix requires Git, a running Docker daemon, and network access for repositories and installs. Commands run in `node:22-bookworm` by default (`runner.dockerImage` overrides it). Dependent commands get a wall-clock limit from `runner.testTimeoutSeconds`; library builds use `runner.buildTimeoutSeconds` (default: 900 seconds). Each dependent job reuses one Docker named volume for setup, installation, and tests. Library builds use separate volumes and write only the packed tarball back to the host workspace. Full command logs and per-job results are written under the run directory; the target tarballs are cached by SHA under `paths.stateDir/library/tarballs`. Run `npm test` with `BLASTRADIUS_DOCKER_TESTS=1` to include the Docker integration test. The default test suite does not require Docker.
+
+## Compatibility repairs
+
+A live repair run requires `tirion` and authenticated `gh` on PATH, and a fork with PR analysis enabled. The Judge and repair planner use `agents.model` (default `gpt-5.6-terra`). BlastRadius reads the current Omega CLI OpenAI binding, including `OMEGA_HOME` and `OMEGA_PROFILE`; sign in again with `omega login` if the saved OAuth binding expired, or set `OPENAI_API_KEY` and a model supported by the public API.
+
+The Bisector assumes one pass-to-fail transition on first-parent history and checks that the pinned candidate still fails. It and Verify reuse the matrix's retained installs. Keep those Docker volumes until verification is done; if they disappear, a retest reinstalls at the matrix's pinned dependent commit.
+
+The Fixer can push **library** fix branches and open PRs inside `target.forkRepoUrl` (default: `vivekyarra/fast-xml-parser`). It never merges them. Configure `sonar.libraryProjectKey` for that fork and set `SONAR_TOKEN` in the environment. To avoid accepting stale gates, BlastRadius waits for a fresh PR analysis and a completed SonarCloud GitHub check on the pushed SHA. Missing credentials are recorded as `unverified`. Only a passing gate, green library tests, and green retests of both broken and compatible dependents can yield `fix-proven`. See `judge.json`, `bisect/`, `fixer/`, `verify.json`, `summary.json`, and `approvals.json` in the run directory.
 
 ## Run state and logs
 

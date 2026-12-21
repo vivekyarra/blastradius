@@ -7,6 +7,7 @@ import type { RunLog } from '../state/run-log.js';
 import { runPath } from '../state/run-path.js';
 import { shellQuote, workspaceVolume, type SandboxResult, type SandboxRunner } from './docker.js';
 import { inside } from './injector.js';
+import { readJson, writeJsonAtomic } from '../state/atomic.js';
 
 export type Verdict = 'newly-broken' | 'flaky' | 'baseline-broken' | 'compatible' | 'infra-error';
 
@@ -70,17 +71,14 @@ function workName(npmName: string): string {
   return `${npmName.replace(/[^a-z0-9._-]/g, '-').slice(0, 70)}-${hash}`;
 }
 
-export async function runDependent({ config, runId, log, dependent, sandbox, tarballs, runGit = git }: {
-  config: Config; runId: string; log: RunLog; dependent: Dependent; sandbox: SandboxRunner;
-  tarballs: Record<'baseline' | 'candidate', string>; runGit?: Git;
-}): Promise<DependentResult> {
+type WorkspaceOptions = { config: Config; runId: string; dependent: Dependent; sandbox: SandboxRunner; runGit?: Git };
+
+function dependentWorkspace({ config, runId, dependent, sandbox, runGit = git }: WorkspaceOptions, existing?: string) {
   const name = workName(dependent.npmName);
   const workspace = resolve(runPath(config.paths.stateDir, runId, 'work', name));
   const cwd = dependent.subdirectory ?? '.';
-  const volume = workspaceVolume(runId, workspace);
-  const result: DependentResult = { npmName: dependent.npmName, commit: null, baseline: [], candidate: [], verdict: 'infra-error' };
-  const event = (event: string, detail?: string) => log.append({ agent: 'runner', phase: 'matrix', item: dependent.npmName, event, detail });
-  let seeded = false;
+  const volume = existing ?? workspaceVolume(runId, workspace);
+  let seeded = existing !== undefined;
   const run = (step: string, command: string, directory = cwd, syncPaths: readonly string[] = []) => sandbox.run({
     workspace, volume, cwd: directory, command, timeoutSeconds: config.runner.testTimeoutSeconds,
     // Seed once: recopying the checkout would overwrite setup changes and generated files.
@@ -88,13 +86,48 @@ export async function runDependent({ config, runId, log, dependent, sandbox, tar
     logPath: runPath(config.paths.runsDir, runId, 'jobs', name, `${step}.log`),
   });
 
-  event('job.started');
-  try {
+  return { volume, run, install, inject };
+
+  async function install(ref?: string): Promise<string> {
     await rm(workspace, { recursive: true, force: true });
-    result.commit = await checkout(workspace, dependent, runGit);
+    const commit = await checkout(workspace, ref === undefined ? dependent : { ...dependent, ref }, runGit);
     if (!inside(await realpath(workspace), await realpath(join(workspace, cwd)))) throw new Error('Subdirectory escapes checkout');
     if (dependent.setup?.length) await requirePass('setup', dependent.setup.join('\n'));
     await requirePass('install', installCommand(cwd, dependent.sparse === true), '.');
+    return commit;
+  }
+
+  async function requirePass(step: string, command: string, directory?: string, syncPaths?: readonly string[]): Promise<void> {
+    const outcome = await run(step, command, directory, syncPaths);
+    if (outcome.status !== 'pass') throw new Error(`${step}: ${outcome.status}\n${outcome.logTail.join('\n')}`);
+    seeded = true;
+  }
+
+  async function inject(step: string, tarball: string): Promise<void> {
+    const staging = await mkdtemp(join(workspace, '.blastradius-'));
+    try {
+      await copyFile(new URL('./injector.js', import.meta.url), join(staging, 'injector.mjs'));
+      await copyFile(tarball, join(staging, 'library.tgz'));
+      const folder = basename(staging);
+      const assets = posix.join('/work', folder);
+      await requirePass(`inject-${step}`, `node ${shellQuote(`${assets}/injector.mjs`)} /work ${shellQuote(config.target.npmName)} ${shellQuote(`${assets}/library.tgz`)}`, '.', [folder]);
+    } finally {
+      await rm(staging, { recursive: true, force: true });
+    }
+  }
+}
+
+export async function runDependent(options: WorkspaceOptions & {
+  log: RunLog; tarballs: Record<'baseline' | 'candidate', string>; retainInstall?: boolean;
+}): Promise<DependentResult> {
+  const { log, dependent, sandbox, tarballs, config, runId, retainInstall } = options;
+  const workspace = dependentWorkspace(options);
+  const result: DependentResult = { npmName: dependent.npmName, commit: null, baseline: [], candidate: [], verdict: 'infra-error' };
+  const event = (event: string, detail?: string) => log.append({ agent: 'runner', phase: 'matrix', item: dependent.npmName, event, detail });
+  let retained = false;
+  event('job.started');
+  try {
+    result.commit = await workspace.install();
     event('install.done');
     await trial('baseline', true);
     await trial('candidate', true);
@@ -103,38 +136,53 @@ export async function runDependent({ config, runId, log, dependent, sandbox, tar
       await trial('baseline', true);
     }
     result.verdict = classifyVerdict(result.baseline.map(({ status }) => status), result.candidate.map(({ status }) => status));
+    if (retainInstall && ['newly-broken', 'compatible'].includes(result.verdict)) {
+      await saveInstall(config, runId, dependent, result.commit, workspace.volume);
+      retained = true;
+    }
   } catch (error) {
     result.error = error instanceof Error ? error.message : String(error);
   } finally {
-    await sandbox.removeVolume(volume);
+    if (!retained) await sandbox.removeVolume(workspace.volume);
   }
   event('verdict', result.verdict);
   return result;
 
-  async function requirePass(step: string, command: string, directory?: string, syncPaths?: readonly string[]): Promise<void> {
-    const outcome = await run(step, command, directory, syncPaths);
-    if (outcome.status !== 'pass') throw new Error(`${step}: ${outcome.status}\n${outcome.logTail.join('\n')}`);
-    seeded = true;
-  }
-
   async function trial(version: 'baseline' | 'candidate', inject: boolean): Promise<void> {
     const attempts = result[version];
     const step = `${version}-${attempts.length + 1}`;
-    if (inject) {
-      const staging = await mkdtemp(join(workspace, '.blastradius-'));
-      try {
-        await copyFile(new URL('./injector.js', import.meta.url), join(staging, 'injector.mjs'));
-        await copyFile(tarballs[version], join(staging, 'library.tgz'));
-        const folder = basename(staging);
-        const assets = posix.join('/work', folder);
-        await requirePass(`inject-${step}`, `node ${shellQuote(`${assets}/injector.mjs`)} /work ${shellQuote(config.target.npmName)} ${shellQuote(`${assets}/library.tgz`)}`, '.', [folder]);
-      } finally {
-        await rm(staging, { recursive: true, force: true });
-      }
-    }
-    const outcome = await run(step, dependent.testCommand ?? 'npm test');
+    if (inject) await workspace.inject(step, tarballs[version]);
+    const outcome = await workspace.run(step, dependent.testCommand ?? 'npm test');
     attempts.push(outcome);
     event(`${version}.${outcome.status === 'pass' ? 'pass' : 'fail'}`, `${outcome.status} (${outcome.durationMs}ms)`);
     if (outcome.status === 'timeout' || outcome.status === 'infra-error') throw new Error(`${step}: ${outcome.status}`);
   }
+}
+
+function installPath(config: Config, runId: string, dependent: Dependent) {
+  return runPath(config.paths.stateDir, runId, 'installs', `${workName(dependent.npmName)}.json`);
+}
+
+function saveInstall(config: Config, runId: string, dependent: Dependent, commit: string, volume: string) {
+  return writeJsonAtomic(installPath(config, runId, dependent), { commit, volume });
+}
+
+export async function retestDependent(options: WorkspaceOptions & {
+  commit: string; tarball: string; step: string;
+}): Promise<SandboxResult> {
+  const { config, runId, dependent, sandbox, commit, tarball, step } = options;
+  const saved = await readJson<{ commit: string; volume: string }>(installPath(config, runId, dependent));
+  const existing = saved?.commit === commit && (!sandbox.hasVolume || await sandbox.hasVolume(saved.volume)) ? saved.volume : undefined;
+  const workspace = dependentWorkspace(options, existing);
+  if (!existing) {
+    try {
+      if (await workspace.install(commit) !== commit) throw new Error('Dependent checkout did not match the matrix commit');
+      await saveInstall(config, runId, dependent, commit, workspace.volume);
+    } catch (error) {
+      await sandbox.removeVolume(workspace.volume);
+      throw error;
+    }
+  }
+  await workspace.inject(step, tarball);
+  return workspace.run(step, dependent.testCommand ?? 'npm test');
 }
