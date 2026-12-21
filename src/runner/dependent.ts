@@ -32,7 +32,7 @@ export function classifyVerdict(baseline: readonly SandboxResult['status'][], ca
   const all = [...baseline, ...candidate];
   if (all.includes('timeout')) return 'timeout';
   if (baseline.length === 0 || candidate.length === 0 || all.includes('infra-error')) return 'infra-error';
-  if (baseline[0] === 'fail') return 'baseline-broken';
+  if (baseline.every((status) => status === 'fail')) return 'baseline-broken';
   if (baseline.includes('fail') || (candidate.includes('pass') && candidate.includes('fail'))) return 'flaky';
   return candidate.includes('fail') ? 'newly-broken' : 'compatible';
 }
@@ -207,6 +207,8 @@ export async function runDependent(options: WorkspaceOptions & {
     result.commit = await workspace.install();
     event('install.done');
     await trial('baseline', true);
+    // One failing baseline run can be the machine (a network test under load); baseline-broken must fail twice.
+    if (result.baseline[0]?.status === 'fail') await trial('baseline', false);
     await trial('candidate', true);
     if (result.baseline[0]?.status === 'pass' && result.candidate[0]?.status === 'fail') {
       for (let i = 0; i < config.runner.flakeReruns; i++) await trial('candidate', false);

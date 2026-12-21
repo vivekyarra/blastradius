@@ -29,7 +29,7 @@ const pass: SandboxResult = { status: 'pass', exitCode: 0, durationMs: 5, logTai
 test('verdict classification excludes broken baselines and checks every rerun', () => {
   const cases: [SandboxResult['status'][], SandboxResult['status'][], Verdict][] = [
     [['pass'], ['pass'], 'compatible'], [['pass', 'pass'], ['fail', 'fail'], 'newly-broken'],
-    [['fail'], ['fail'], 'baseline-broken'], [['fail'], ['pass'], 'baseline-broken'],
+    [['fail', 'fail'], ['fail'], 'baseline-broken'], [['fail', 'fail'], ['pass'], 'baseline-broken'], [['fail', 'pass'], ['pass'], 'flaky'],
     [['pass', 'fail'], ['fail', 'fail'], 'flaky'], [['pass', 'pass'], ['fail', 'pass'], 'flaky'],
     [['pass'], ['timeout'], 'timeout'], [['timeout'], [], 'timeout'], [['infra-error'], ['pass'], 'infra-error'],
     [['pass'], [], 'infra-error'], [[], ['fail'], 'infra-error'],
@@ -508,4 +508,27 @@ exit 0
 test('dependents build against the injected library before their default tests, but explicit commands run as given', () => {
   assert.equal(testCommandFor({}), 'npm run build --if-present && npm test');
   assert.equal(testCommandFor({ testCommand: 'npx vitest run src' }), 'npx vitest run src');
+});
+
+test('a failing baseline is rerun once, so baseline-broken means it failed twice', async (t) => {
+  const root = await temp(t);
+  const config = await fixtureConfig(root);
+  const tarball = join(root, 'fixture.tgz');
+  await writeFile(tarball, 'fixture');
+  for (const [second, expected] of [['fail', 'baseline-broken'], ['pass', 'flaky']] as const) {
+    const runId = `confirm-${second}`;
+    const steps: string[] = [];
+    const result = await runDependent({ config, runId, log: new RunLog(config.paths.runsDir, runId),
+      dependent: { npmName: 'fixture', repoUrl: 'https://github.com/fixture/repo' }, tarballs: { baseline: tarball, candidate: tarball },
+      async runGit(workspace, ...args) { if (args[0] === 'checkout') await mkdir(workspace, { recursive: true }); return 'commit'; },
+      sandbox: { async run({ logPath }) {
+        const step = basename(logPath, '.log');
+        steps.push(step);
+        if (step === 'baseline-1' || (step === 'baseline-2' && second === 'fail')) return { ...pass, status: 'fail', exitCode: 1 };
+        return pass;
+      }, async removeVolume() { /* fixture */ } },
+    });
+    assert.equal(result.verdict, expected);
+    assert.deepEqual(steps, ['install', 'inject-baseline-1', 'baseline-1', 'baseline-2', 'inject-candidate-1', 'candidate-1']);
+  }
 });
