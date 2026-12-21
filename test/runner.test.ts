@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { writeSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test, type TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { git } from '../src/library/git.js';
 import { libraryPacker } from '../src/library/packer.js';
 import { classifyVerdict, runDependent, type Verdict } from '../src/runner/dependent.js';
-import { dockerSandbox, type SandboxResult } from '../src/runner/docker.js';
+import { dockerSandbox, pruneRunVolumes, type SandboxResult } from '../src/runner/docker.js';
 import { findInstalledCopies, injectPackage } from '../src/runner/injector.js';
 import { readRunLog, RunLog } from '../src/state/run-log.js';
 import { fixtureConfig } from './fixtures/crew.js';
@@ -86,14 +86,80 @@ test('Docker passes resource bounds, keeps only the latest 200 lines and force-r
   assert.ok(run);
   const name = run[run.indexOf('--name') + 1];
   assert.match(name ?? '', /^blastradius-fixture-[a-f0-9]+$/);
-  assert.deepEqual(run.slice(5, 11), ['--cpus', '2', '--memory', '4g', '--pids-limit', '512']);
-  assert.ok(run.includes('/work/packages/pkg'));
-  assert.ok(run.includes('node:22-bookworm'));
+  const user = dockerUser();
+  assert.deepEqual(run, [
+    'run', '--rm', '--init', '--name', name, '--cpus', '2', '--memory', '4g', '--pids-limit', '512',
+    ...(user ? ['--user', user, '--env', 'HOME=/tmp'] : []), '--security-opt', 'no-new-privileges',
+    '--mount', `type=bind,"source=${resolve(workspace)}",target=/work`, '--workdir', '/work/packages/pkg',
+    'node:22-bookworm', 'timeout', '--signal=KILL', '35s', 'bash', '-ec', 'npm test',
+  ]);
   assert.deepEqual(remove, ['rm', '-f', name]);
   assert.equal(output.status, 'pass');
   assert.equal(output.logTail.length, 200);
   assert.equal(output.logTail[0], 'line 5');
   assert.match(await readFile(logPath, 'utf8'), /^line 0\n/);
+});
+
+function dockerUser(): string | undefined {
+  return process.getuid && process.getgid ? `${process.getuid()}:${process.getgid()}` : undefined;
+}
+
+test('Docker creates labelled volumes, syncs before changing directory and removes volumes best effort', async (t) => {
+  const workspace = await temp(t);
+  const volume = 'blastradius-volume-job';
+  const calls: string[][] = [];
+  const sandbox = dockerSandbox('volume', undefined, async (args) => {
+    calls.push(args);
+    if (args[0] === 'volume' && args[1] === 'rm') throw new Error('Docker unavailable');
+    return 0;
+  });
+  const request = { workspace, volume, cwd: 'packages/pkg', command: 'npm test', logPath: join(workspace, 'test.log'), timeoutSeconds: 30 };
+  assert.equal((await sandbox.run(request)).status, 'pass');
+  const [create, run, remove] = calls;
+  assert.deepEqual(create, ['volume', 'create', '--label', 'blastradius.run=volume', volume]);
+  const name = run?.[4];
+  assert.match(name ?? '', /^blastradius-volume-[a-f0-9]+$/);
+  const user = dockerUser();
+  const script = "cp -a /host/. /work/\ncd -- '/work/packages/pkg'\nnpm test";
+  const expected = user ? `chown -- ${user} /work\nexec setpriv --reuid ${process.getuid?.()} --regid ${process.getgid?.()} --clear-groups bash -ec '${script.replaceAll("'", "'\\''")}'` : script;
+  assert.deepEqual(run, [
+    'run', '--rm', '--init', '--name', name, '--cpus', '2', '--memory', '4g', '--pids-limit', '512',
+    ...(user ? ['--user', '0:0', '--env', 'HOME=/tmp'] : []), '--security-opt', 'no-new-privileges',
+    '--mount', `type=volume,source=${volume},target=/work`, '--mount', `type=bind,"source=${resolve(workspace)}",target=/host`,
+    '--env', 'BLASTRADIUS_HOST=/host', '--workdir', '/work', 'node:22-bookworm',
+    'timeout', '--signal=KILL', '35s', 'bash', '-ec', expected,
+  ]);
+  assert.deepEqual(remove, ['rm', '-f', name]);
+  await sandbox.run({ ...request, syncPaths: ['.blastradius-assets'] });
+  const staged = calls[4]?.at(-1) ?? '';
+  assert.match(staged, /cp -a -- .*\/host\/\.blastradius-assets.* \/work\//);
+  assert.doesNotMatch(staged, /cp -a \/host\/\./);
+  await sandbox.run({ ...request, syncPaths: [] });
+  assert.doesNotMatch(calls[7]?.at(-1) ?? '', /cp -a/);
+  await sandbox.removeVolume(volume);
+  assert.deepEqual(calls.at(-1), ['volume', 'rm', '-f', volume]);
+  await assert.rejects(sandbox.run({ ...request, volume: 'demo,target=/outside' }), /Invalid Docker volume/);
+  await assert.rejects(sandbox.run({ ...request, syncPaths: ['../outside'] }), /top-level sync path/);
+});
+
+test('Docker does not start a container when labelled volume creation fails', async (t) => {
+  const workspace = await temp(t);
+  const calls: string[][] = [];
+  const sandbox = dockerSandbox('fixture', undefined, async (args) => { calls.push(args); return 1; });
+  const outcome = await sandbox.run({ workspace, volume: 'fixture-volume', command: 'npm test', logPath: join(workspace, 'test.log'), timeoutSeconds: 30 });
+  assert.equal(outcome.status, 'infra-error');
+  assert.deepEqual(outcome.logTail, ['Error: Docker volume create failed (exit 1)']);
+  assert.deepEqual(calls.map(([verb]) => verb), ['volume', 'rm']);
+});
+
+test('Docker cleanup prunes only unused volumes labelled for the given run, including named volumes', async () => {
+  await pruneRunVolumes('fixture', async (args, fd) => {
+    assert.deepEqual(args, ['volume', 'prune', '--all', '--force', '--filter', 'label=blastradius.run=fixture']);
+    assert.equal(fd, 'inherit');
+    return 0;
+  });
+  await assert.rejects(pruneRunVolumes('fixture', async () => 1), /prune failed/);
+  await assert.rejects(pruneRunVolumes('../outside', async () => assert.fail('invalid ID must not reach Docker')), /Invalid run ID/);
 });
 
 test('Docker deadline force-removes the container and distinguishes test failures from infrastructure', async (t) => {
@@ -154,7 +220,12 @@ test('Docker integration: real packs and tests, combined output, and deadline', 
     name: 'dependent-fixture', version: '1.0.0', dependencies: { 'br-fixture': 'file:vendor/br-fixture' },
     scripts: { test: 'node test.cjs' },
   }));
-  await writeFile(join(project, 'test.cjs'), "require('node:assert/strict').equal(require('br-fixture'), 1);");
+  await writeFile(join(project, 'test.cjs'), [
+    "const assert = require('node:assert/strict');",
+    "assert.equal(require('node:fs').existsSync(process.env.BLASTRADIUS_HOST + '/package-lock.json'), false);",
+    "assert.equal(require('./package.json').setup, true);",
+    "assert.equal(require('br-fixture'), 1);",
+  ].join('\n'));
   await commit(project, 'test the fixture API');
 
   config.target = { npmName: 'br-fixture', repoUrl: pathToFileURL(library).href, baselineRef: 'build-1', candidateRef: 'build-2' };
@@ -165,7 +236,10 @@ test('Docker integration: real packs and tests, combined output, and deadline', 
   assert.ok(baseline.builtBundle && candidate.builtBundle);
   const comparison = await runDependent({
     config, runId: 'integration', log: new RunLog(config.paths.runsDir, 'integration'), sandbox,
-    dependent: { npmName: 'dependent-fixture', repoUrl: pathToFileURL(project).href },
+    dependent: { npmName: 'dependent-fixture', repoUrl: pathToFileURL(project).href, setup: [
+      `node -e 'const fs = require("node:fs"); const p = require("./package.json"); p.setup = true; fs.writeFileSync("package.json", JSON.stringify(p));'`,
+      'npm install --package-lock-only --ignore-scripts',
+    ] },
     tarballs: { baseline: baseline.tarball, candidate: candidate.tarball },
   });
   assert.equal(comparison.verdict, 'newly-broken', JSON.stringify(comparison));
@@ -181,6 +255,7 @@ test('dependent uses a sparse standalone checkout, tests both tarballs and confi
   await writeFile(tarball, 'fixture');
   const gitArgs: string[][] = [];
   const steps: string[] = [];
+  const volumes = new Set<string>();
   const runId = 'aws';
   const log = new RunLog(config.paths.runsDir, runId);
   const result = await runDependent({ config, runId, log, dependent, tarballs: { baseline: tarball, candidate: tarball },
@@ -189,23 +264,43 @@ test('dependent uses a sparse standalone checkout, tests both tarballs and confi
       if (args[0] === 'checkout') await mkdir(join(workspace, dependent.subdirectory ?? ''), { recursive: true });
       return 'abc123\n';
     },
-    sandbox: { async run({ cwd, command, logPath }) {
+    sandbox: { async run({ workspace, volume, syncPaths, cwd, command, logPath }) {
       const step = basename(logPath, '.log');
+      assert.ok(volume);
+      assert.match(volume, /^blastradius-aws-[a-f0-9]+$/);
+      volumes.add(volume);
       steps.push(step);
-      if (step === 'setup') assert.match(command, /fast-xml-parser.*5\.6\.0/);
-      if (step === 'install') assert.equal(command, 'npm_config_workspaces=false npm install');
-      if (step.startsWith('inject-')) {
+      if (step === 'setup') {
+        assert.equal(syncPaths, undefined);
+        assert.match(command, /fast-xml-parser.*5\.6\.0/);
+      } else if (step.startsWith('inject-')) {
         assert.equal(cwd, '.');
         assert.match(command, /injector\.mjs.+fast-xml-parser.+library\.tgz/);
-      } else assert.equal(cwd, dependent.subdirectory);
+        const folder = syncPaths?.[0];
+        assert.ok(folder);
+        assert.deepEqual(syncPaths, [folder]);
+        assert.ok(command.includes(`/work/${folder}/injector.mjs`));
+        assert.equal(await readFile(join(workspace, folder, 'library.tgz'), 'utf8'), 'fixture');
+      } else {
+        assert.deepEqual(syncPaths, []);
+        if (step === 'install') {
+          assert.equal(cwd, '.');
+          assert.ok(command.startsWith(`for dir in '${dependent.subdirectory}'; do`));
+          assert.match(command, /npm_config_workspaces=false npm ci/);
+          assert.match(command, /npm_config_workspaces=false npm install$/);
+        } else assert.equal(cwd, dependent.subdirectory);
+      }
       if (step.startsWith('candidate-')) return { ...pass, status: 'fail', exitCode: 1 };
       return pass;
+    }, async removeVolume(name) {
+      assert.deepEqual([...volumes], [name]);
+      steps.push('remove');
     } },
   });
   assert.deepEqual(gitArgs[2], ['fetch', '--depth=1', '--filter=blob:none', '--', 'origin', 'v3.1031.0']);
   assert.deepEqual(gitArgs[3], ['sparse-checkout', 'set', '--no-cone', '--', '/packages-internal/xml-builder/']);
   assert.deepEqual(steps, ['setup', 'install', 'inject-baseline-1', 'baseline-1', 'inject-candidate-1', 'candidate-1',
-    'candidate-2', 'candidate-3', 'inject-baseline-2', 'baseline-2']);
+    'candidate-2', 'candidate-3', 'inject-baseline-2', 'baseline-2', 'remove']);
   assert.equal(result.commit, 'abc123');
   assert.equal(result.verdict, 'newly-broken');
   assert.equal(result.candidate.length, 3);
@@ -215,44 +310,59 @@ test('dependent uses a sparse standalone checkout, tests both tarballs and confi
   ]);
 });
 
-test('dependent honors npm, pnpm, Yarn classic and Yarn modern locks; timeouts are infra errors', async (t) => {
+test('dependent checks locks in the volume and removes the volume even when tests time out', async (t) => {
   const root = await temp(t);
   const config = await fixtureConfig(root);
   const tarball = join(root, 'fixture.tgz');
   await writeFile(tarball, 'fixture');
-  const locks = [
-    ['package-lock.json', '{}', 'npm ci'],
-    ['pnpm-lock.yaml', '', 'corepack pnpm install --frozen-lockfile'],
-    ['yarn.lock', '# yarn lockfile v1', 'corepack yarn install --frozen-lockfile'],
-    ['yarn.lock', '__metadata:', 'YARN_NODE_LINKER=node-modules corepack yarn install --immutable'],
-  ];
-  for (const [index, [lock = '', contents = '', expected]] of locks.entries()) {
-    const runId = `lock-${index}`;
-    const result = await runDependent({ config, runId, log: new RunLog(config.paths.runsDir, runId),
-      dependent: { npmName: 'fixture', repoUrl: 'https://github.com/fixture/repo' },
-      tarballs: { baseline: tarball, candidate: tarball },
-      async runGit(workspace, ...args) {
-        if (args[0] === 'fetch') assert.equal(args.at(-1), 'HEAD');
-        if (args[0] === 'checkout') await writeFile(join(workspace, lock), contents);
-        return 'commit';
-      },
-      sandbox: { async run({ command, logPath }) {
-        if (basename(logPath) === 'install.log') assert.equal(command, expected);
-        if (command === 'npm test') return { ...pass, status: 'timeout', exitCode: null };
-        return pass;
-      } },
-    });
-    assert.equal(result.verdict, 'infra-error');
-    assert.equal(result.baseline[0]?.status, 'timeout');
-    assert.match(result.error ?? '', /baseline-1: timeout/);
-  }
+  const runId = 'lock-timeout';
+  const volumes: (string | undefined)[] = [];
+  const removed: string[] = [];
+  const result = await runDependent({ config, runId, log: new RunLog(config.paths.runsDir, runId),
+    dependent: { npmName: 'fixture', repoUrl: 'https://github.com/fixture/repo', subdirectory: 'packages/fixture' },
+    tarballs: { baseline: tarball, candidate: tarball },
+    async runGit(workspace, ...args) {
+      if (args[0] === 'fetch') assert.equal(args.at(-1), 'HEAD');
+      if (args[0] === 'checkout') await mkdir(join(workspace, 'packages/fixture'), { recursive: true });
+      return 'commit';
+    },
+    sandbox: { async run({ command, logPath, volume, syncPaths }) {
+      volumes.push(volume);
+      if (basename(logPath) === 'install.log') {
+        assert.equal(syncPaths, undefined);
+        assert.ok(command.startsWith("for dir in 'packages/fixture' '.'; do"));
+        for (const part of ['package-lock.json', 'npm-shrinkwrap.json', 'npm ci', 'pnpm-lock.yaml', 'corepack pnpm install --frozen-lockfile',
+          'yarn.lock', '# yarn lockfile v1', 'corepack yarn install --frozen-lockfile', 'YARN_NODE_LINKER=node-modules corepack yarn install --immutable']) {
+          assert.ok(command.includes(part), part);
+        }
+        assert.match(command, /npm install$/);
+      }
+      if (command === 'npm test') return { ...pass, status: 'timeout', exitCode: null };
+      return pass;
+    }, async removeVolume(name) { removed.push(name); } },
+  });
+  assert.match(removed[0] ?? '', /^blastradius-lock-timeout-[a-f0-9]+$/);
+  assert.deepEqual(volumes, Array(3).fill(removed[0]));
+  assert.equal(removed.length, 1);
+  assert.equal(result.verdict, 'infra-error');
+  assert.equal(result.baseline[0]?.status, 'timeout');
+  assert.match(result.error ?? '', /baseline-1: timeout/);
+});
+
+test('dependent removes its volume on checkout failure without starting a container', async (t) => {
+  const root = await temp(t);
+  const config = await fixtureConfig(root);
+  const tarball = join(root, 'fixture.tgz');
   const runId = 'clone-failure';
+  const removed: string[] = [];
   const result = await runDependent({ config, runId, log: new RunLog(config.paths.runsDir, runId),
     dependent: { npmName: 'fixture', repoUrl: 'https://github.com/fixture/repo' },
     tarballs: { baseline: tarball, candidate: tarball },
     async runGit() { throw new Error('clone failed'); },
-    sandbox: { async run() { throw new Error('should not install'); } },
+    sandbox: { async run() { assert.fail('should not install'); }, async removeVolume(name) { removed.push(name); } },
   });
   assert.equal(result.verdict, 'infra-error');
   assert.equal(result.error, 'clone failed');
+  assert.equal(removed.length, 1);
+  assert.match(removed[0] ?? '', /^blastradius-clone-failure-[a-f0-9]+$/);
 });

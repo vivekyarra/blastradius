@@ -1,12 +1,11 @@
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { basename, join, posix, resolve } from 'node:path';
 import type { Config, Dependent } from '../config.js';
 import { git, type Git } from '../library/git.js';
-import { exists } from '../state/atomic.js';
 import type { RunLog } from '../state/run-log.js';
 import { runPath } from '../state/run-path.js';
-import type { SandboxResult, SandboxRunner } from './docker.js';
+import { shellQuote, workspaceVolume, type SandboxResult, type SandboxRunner } from './docker.js';
 import { inside } from './injector.js';
 
 export type Verdict = 'newly-broken' | 'flaky' | 'baseline-broken' | 'compatible' | 'infra-error';
@@ -28,23 +27,27 @@ export type DependentResult = {
   error?: string;
 };
 
-async function installPlan(root: string, cwd: string, sparse: boolean) {
-  for (const directory of [...new Set([cwd, ...(sparse ? [] : ['.'])])]) {
-    const dir = join(root, directory);
-    if (await exists(join(dir, 'package-lock.json')) || await exists(join(dir, 'npm-shrinkwrap.json'))) {
-      return { cwd: directory, command: 'npm ci' };
-    }
-    if (await exists(join(dir, 'pnpm-lock.yaml'))) {
-      return { cwd: directory, command: 'corepack pnpm install --frozen-lockfile' };
-    }
-    const yarn = join(dir, 'yarn.lock');
-    if (await exists(yarn)) {
-      const classic = (await readFile(yarn, 'utf8')).includes('# yarn lockfile v1');
-      return { cwd: directory, command: classic ? 'corepack yarn install --frozen-lockfile'
-        : 'YARN_NODE_LINKER=node-modules corepack yarn install --immutable' };
-    }
-  }
-  return { cwd, command: 'npm install' };
+function installCommand(cwd: string, sparse: boolean): string {
+  // Setup can create or change lockfiles in the volume, so choose the installer there.
+  const directories = [...new Set([cwd, ...(sparse ? [] : ['.'])])].map(shellQuote).join(' ');
+  const npm = sparse ? 'npm_config_workspaces=false npm' : 'npm';
+  return `for dir in ${directories}; do
+  if [[ -e "$dir/package-lock.json" || -e "$dir/npm-shrinkwrap.json" ]]; then
+    cd -- "$dir"; ${npm} ci; exit
+  elif [[ -e "$dir/pnpm-lock.yaml" ]]; then
+    cd -- "$dir"; corepack pnpm install --frozen-lockfile; exit
+  elif [[ -e "$dir/yarn.lock" ]]; then
+    cd -- "$dir"
+    if grep -Fq '# yarn lockfile v1' yarn.lock; then
+      corepack yarn install --frozen-lockfile
+    else
+      YARN_NODE_LINKER=node-modules corepack yarn install --immutable
+    fi
+    exit
+  fi
+done
+cd -- ${shellQuote(cwd)}
+${npm} install`;
 }
 
 async function checkout(workspace: string, dependent: Dependent, runGit: Git): Promise<string> {
@@ -67,10 +70,6 @@ function workName(npmName: string): string {
   return `${npmName.replace(/[^a-z0-9._-]/g, '-').slice(0, 70)}-${hash}`;
 }
 
-function quote(value: string): string {
-  return `'${value.replaceAll("'", "'\\''")}'`;
-}
-
 export async function runDependent({ config, runId, log, dependent, sandbox, tarballs, runGit = git }: {
   config: Config; runId: string; log: RunLog; dependent: Dependent; sandbox: SandboxRunner;
   tarballs: Record<'baseline' | 'candidate', string>; runGit?: Git;
@@ -78,10 +77,14 @@ export async function runDependent({ config, runId, log, dependent, sandbox, tar
   const name = workName(dependent.npmName);
   const workspace = resolve(runPath(config.paths.stateDir, runId, 'work', name));
   const cwd = dependent.subdirectory ?? '.';
+  const volume = workspaceVolume(runId, workspace);
   const result: DependentResult = { npmName: dependent.npmName, commit: null, baseline: [], candidate: [], verdict: 'infra-error' };
   const event = (event: string, detail?: string) => log.append({ agent: 'runner', phase: 'matrix', item: dependent.npmName, event, detail });
-  const run = (step: string, command: string, directory = cwd) => sandbox.run({
-    workspace, cwd: directory, command, timeoutSeconds: config.runner.testTimeoutSeconds,
+  let seeded = false;
+  const run = (step: string, command: string, directory = cwd, syncPaths: readonly string[] = []) => sandbox.run({
+    workspace, volume, cwd: directory, command, timeoutSeconds: config.runner.testTimeoutSeconds,
+    // Seed once: recopying the checkout would overwrite setup changes and generated files.
+    ...(seeded ? { syncPaths } : {}),
     logPath: runPath(config.paths.runsDir, runId, 'jobs', name, `${step}.log`),
   });
 
@@ -91,9 +94,7 @@ export async function runDependent({ config, runId, log, dependent, sandbox, tar
     result.commit = await checkout(workspace, dependent, runGit);
     if (!inside(await realpath(workspace), await realpath(join(workspace, cwd)))) throw new Error('Subdirectory escapes checkout');
     if (dependent.setup?.length) await requirePass('setup', dependent.setup.join('\n'));
-    const plan = await installPlan(workspace, cwd, dependent.sparse === true);
-    const standalone = dependent.sparse && plan.command.startsWith('npm ') ? 'npm_config_workspaces=false ' : '';
-    await requirePass('install', `${standalone}${plan.command}`, plan.cwd);
+    await requirePass('install', installCommand(cwd, dependent.sparse === true), '.');
     event('install.done');
     await trial('baseline', true);
     await trial('candidate', true);
@@ -104,13 +105,16 @@ export async function runDependent({ config, runId, log, dependent, sandbox, tar
     result.verdict = classifyVerdict(result.baseline.map(({ status }) => status), result.candidate.map(({ status }) => status));
   } catch (error) {
     result.error = error instanceof Error ? error.message : String(error);
+  } finally {
+    await sandbox.removeVolume(volume);
   }
   event('verdict', result.verdict);
   return result;
 
-  async function requirePass(step: string, command: string, directory?: string): Promise<void> {
-    const outcome = await run(step, command, directory);
+  async function requirePass(step: string, command: string, directory?: string, syncPaths?: readonly string[]): Promise<void> {
+    const outcome = await run(step, command, directory, syncPaths);
     if (outcome.status !== 'pass') throw new Error(`${step}: ${outcome.status}\n${outcome.logTail.join('\n')}`);
+    seeded = true;
   }
 
   async function trial(version: 'baseline' | 'candidate', inject: boolean): Promise<void> {
@@ -121,8 +125,9 @@ export async function runDependent({ config, runId, log, dependent, sandbox, tar
       try {
         await copyFile(new URL('./injector.js', import.meta.url), join(staging, 'injector.mjs'));
         await copyFile(tarballs[version], join(staging, 'library.tgz'));
-        const assets = posix.join('/work', basename(staging));
-        await requirePass(`inject-${step}`, `node ${quote(`${assets}/injector.mjs`)} /work ${quote(config.target.npmName)} ${quote(`${assets}/library.tgz`)}`, '.');
+        const folder = basename(staging);
+        const assets = posix.join('/work', folder);
+        await requirePass(`inject-${step}`, `node ${shellQuote(`${assets}/injector.mjs`)} /work ${shellQuote(config.target.npmName)} ${shellQuote(`${assets}/library.tgz`)}`, '.', [folder]);
       } finally {
         await rm(staging, { recursive: true, force: true });
       }

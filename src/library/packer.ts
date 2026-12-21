@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readdir, rename, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { Config } from '../config.js';
-import type { SandboxRunner } from '../runner/docker.js';
+import { workspaceVolume, type SandboxRunner } from '../runner/docker.js';
 import { exists, readJson, writeJsonAtomic } from '../state/atomic.js';
 import { runPath } from '../state/run-path.js';
 import { git, type Git } from './git.js';
@@ -68,6 +68,7 @@ export function libraryPacker(config: Config, runId: string, sandbox: SandboxRun
     await mkdir(tarballs, { recursive: true });
     const workspace = await mkdtemp(join(dir, 'pack-'));
     const checkout = join(workspace, 'checkout');
+    const volume = workspaceVolume(runId, workspace);
     try {
       await runGit(repo, 'worktree', 'add', '--detach', checkout, sha);
       try {
@@ -76,9 +77,9 @@ export function libraryPacker(config: Config, runId: string, sandbox: SandboxRun
         const install = await exists(join(checkout, 'package-lock.json')) || await exists(join(checkout, 'npm-shrinkwrap.json'))
           ? 'npm ci --ignore-scripts' : 'npm install --ignore-scripts';
         const result = await sandbox.run({
-          workspace, cwd: 'checkout', command: [install, ...(builtBundle ? ['npm run bundle'] : []),
-            'npm pack --pack-destination /work'].join('\n'),
-          timeoutSeconds: config.runner.testTimeoutSeconds,
+          workspace, volume, cwd: 'checkout', command: [install, ...(builtBundle ? ['npm run bundle'] : []),
+            'npm pack --pack-destination "$BLASTRADIUS_HOST"'].join('\n'),
+          timeoutSeconds: config.runner.buildTimeoutSeconds,
           logPath: runPath(config.paths.runsDir, runId, 'library', `${sha}.log`),
         });
         if (result.status !== 'pass') throw new Error(`Packing ${ref} (${sha}): ${result.status}\n${result.logTail.join('\n')}`);
@@ -92,7 +93,11 @@ export function libraryPacker(config: Config, runId: string, sandbox: SandboxRun
         await runGit(repo, 'worktree', 'remove', '--force', checkout);
       }
     } finally {
-      await rm(workspace, { recursive: true, force: true });
+      try {
+        await sandbox.removeVolume(volume);
+      } finally {
+        await rm(workspace, { recursive: true, force: true });
+      }
     }
   }
 

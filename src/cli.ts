@@ -5,15 +5,16 @@ import { parseArgs } from 'node:util';
 import { DEFAULT_CONFIG_PATH, loadConfig } from './config.js';
 import { scoutDependents, writeScoutConfig } from './crew/scout.js';
 import { libraryPacker } from './library/packer.js';
-import { dockerSandbox } from './runner/docker.js';
+import { dockerSandbox, pruneRunVolumes } from './runner/docker.js';
 import { RunLog, readRunLog, renderLogText } from './state/run-log.js';
 
 const help = `Usage: blastradius validate-config [path]
        blastradius log <runId> [--follow]
        blastradius scout --limit N
+       blastradius cleanup <runId>
        blastradius --help
 
-Validate configuration, discover dependents, or view a run log.`;
+Validate configuration, discover dependents, view a run log, or clean up its Docker volumes.`;
 
 async function printLog(runId: string, follow: boolean): Promise<void> {
   const { paths } = await loadConfig();
@@ -58,6 +59,10 @@ async function main(): Promise<void> {
   }
   if (command === 'log' && path !== undefined && extra.length === 0 && values.limit === undefined) {
     await printLog(path, values.follow ?? false);
+    return;
+  }
+  if (command === 'cleanup' && path !== undefined && extra.length === 0 && !values.follow && values.limit === undefined) {
+    await pruneRunVolumes(path);
     return;
   }
   if (command !== 'validate-config' || extra.length > 0 || values.follow || values.limit !== undefined) {

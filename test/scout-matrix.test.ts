@@ -110,7 +110,7 @@ test('matrix resume does not rerun completed jobs and renews parallel worker lea
     await delay(370);
     active--;
     return { npmName: dependent.npmName, commit: 'fixture', verdict: 'compatible', baseline: [], candidate: [] };
-  }, () => ({ async run() { throw new Error('unexpected real sandbox'); } }), () => ({ async packAt(ref) {
+  }, () => ({ async run() { assert.fail('unexpected real sandbox'); }, async removeVolume() { assert.fail('unexpected removal'); } }), () => ({ async packAt(ref) {
     packs++;
     return { ref, sha: ref, tarball: `${ref}.tgz`, builtBundle: false };
   } }));

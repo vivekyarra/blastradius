@@ -30,6 +30,7 @@ test('prints help and exits 0 with --help or no command', () => {
     const { status, stdout, stderr } = run(...args);
     assert.equal(status, 0);
     assert.match(stdout, /Usage: blastradius validate-config \[path\]/);
+    assert.match(stdout, /blastradius cleanup <runId>/);
     assert.equal(stderr, '');
   }
 });
@@ -63,12 +64,20 @@ test('prints config errors and exits 1 for invalid or missing files', async (t) 
 
 test('rejects unknown commands, flags and extra positional arguments', () => {
   for (const args of [['run'], ['--unknown'], ['validate-config', 'first.json', 'extra'], ['validate-config', '--follow'], ['log'],
-    ['scout'], ['scout', '--limit', '0'], ['scout', '--limit', 'not-a-number'], ['log', 'demo', '--limit', '2']]) {
+    ['scout'], ['scout', '--limit', '0'], ['scout', '--limit', 'not-a-number'], ['log', 'demo', '--limit', '2'],
+    ['cleanup'], ['cleanup', 'demo', 'extra'], ['cleanup', 'demo', '--follow'], ['cleanup', 'demo', '--limit', '1']]) {
     const { status, stdout, stderr } = run(...args);
     assert.equal(status, 1);
     assert.equal(stdout, '');
     assert.match(stderr, /Usage: blastradius|Unknown option/);
   }
+});
+
+test('cleanup validates the run ID before reaching Docker', () => {
+  const { status, stdout, stderr } = run('cleanup', '../outside');
+  assert.equal(status, 1);
+  assert.equal(stdout, '');
+  assert.match(stderr, /Invalid run ID/);
 });
 
 test('prints and follows the configured run log', { timeout: 10_000 }, async (t) => {

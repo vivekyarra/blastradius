@@ -51,9 +51,10 @@ test('loads valid configuration and takes the Sonar token from the environment',
   });
   const path = await writeConfig(t, JSON.stringify(validFile));
   delete process.env.SONAR_TOKEN;
-  assert.deepEqual(await loadConfig(path), { ...validFile, sonar: { ...validFile.sonar, token: undefined } });
+  const withDefault = { ...validFile, runner: { ...validFile.runner, buildTimeoutSeconds: 900 } };
+  assert.deepEqual(await loadConfig(path), { ...withDefault, sonar: { ...validFile.sonar, token: undefined } });
   process.env.SONAR_TOKEN = 'env-only-fixture';
-  assert.deepEqual(await loadConfig(path), { ...validFile, sonar: { ...validFile.sonar, token: 'env-only-fixture' } });
+  assert.deepEqual(await loadConfig(path), { ...withDefault, sonar: { ...validFile.sonar, token: 'env-only-fixture' } });
 });
 
 test('accepts a dependent without optional fields', async (t) => {
@@ -64,7 +65,7 @@ test('accepts a dependent without optional fields', async (t) => {
 
 test('accepts Docker and sparse setup options, but rejects unsafe or missing sparse paths', async (t) => {
   const entry = { ...validFile.dependents[0], ref: 'v1.2.3', sparse: true, setup: ['node setup.cjs'] };
-  const runner = { ...validFile.runner, dockerImage: 'node:22-bookworm' };
+  const runner = { ...validFile.runner, dockerImage: 'node:22-bookworm', buildTimeoutSeconds: 600 };
   const path = await writeConfig(t, JSON.stringify({ ...validFile, runner, dependents: [entry] }));
   assert.deepEqual((await loadConfig(path)).dependents, [entry]);
   assert.deepEqual((await loadConfig(path)).runner, runner);
@@ -78,7 +79,7 @@ test('reports all invalid nested fields in one error', async (t) => {
   const path = await writeConfig(t, JSON.stringify({
     target: { npmName: 'not a package', repoUrl: 'invalid', baselineRef: ' ', candidateRef: null },
     dependents: [{ npmName: '@scope/', repoUrl: 'file:///etc', subdirectory: '', testCommand: [], skip: true }],
-    runner: { parallelism: 0, testTimeoutSeconds: 0.5, flakeReruns: -1 },
+    runner: { parallelism: 0, testTimeoutSeconds: 0.5, buildTimeoutSeconds: 0, flakeReruns: -1 },
     paths: { runsDir: '', stateDir: 4 },
     sonar: { organization: '', projectKey: false },
   }));
@@ -86,7 +87,7 @@ test('reports all invalid nested fields in one error', async (t) => {
     'target.npmName', 'target.repoUrl', 'target.baselineRef', 'target.candidateRef',
     'dependents.0.npmName', 'dependents.0.repoUrl', 'dependents.0.subdirectory',
     'dependents.0.testCommand', 'dependents.0.skip', 'runner.parallelism',
-    'runner.testTimeoutSeconds', 'runner.flakeReruns', 'paths.runsDir', 'paths.stateDir',
+    'runner.testTimeoutSeconds', 'runner.buildTimeoutSeconds', 'runner.flakeReruns', 'paths.runsDir', 'paths.stateDir',
     'sonar.organization', 'sonar.projectKey',
   ]));
 });

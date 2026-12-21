@@ -35,6 +35,7 @@ export const configSchema = z.strictObject({
   runner: z.strictObject({
     parallelism: z.int().positive(),
     testTimeoutSeconds: z.int().positive(),
+    buildTimeoutSeconds: z.int().positive().default(900),
     flakeReruns: z.int().nonnegative(),
     dockerImage: nonempty.regex(/^[a-z0-9][a-z0-9./:_@-]*$/i).optional(),
   }),
