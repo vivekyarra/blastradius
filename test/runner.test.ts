@@ -1,0 +1,258 @@
+import assert from 'node:assert/strict';
+import { writeSync } from 'node:fs';
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { test, type TestContext } from 'node:test';
+import { pathToFileURL } from 'node:url';
+import { git } from '../src/library/git.js';
+import { libraryPacker } from '../src/library/packer.js';
+import { classifyVerdict, runDependent, type Verdict } from '../src/runner/dependent.js';
+import { dockerSandbox, type SandboxResult } from '../src/runner/docker.js';
+import { findInstalledCopies, injectPackage } from '../src/runner/injector.js';
+import { readRunLog, RunLog } from '../src/state/run-log.js';
+import { fixtureConfig } from './fixtures/crew.js';
+
+async function temp(t: TestContext) {
+  const dir = await mkdtemp(join(tmpdir(), 'blastradius-runner-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+const pass: SandboxResult = { status: 'pass', exitCode: 0, durationMs: 5, logTail: ['fixture test'] };
+
+test('verdict classification excludes broken baselines and checks every rerun', () => {
+  const cases: [SandboxResult['status'][], SandboxResult['status'][], Verdict][] = [
+    [['pass'], ['pass'], 'compatible'], [['pass', 'pass'], ['fail', 'fail'], 'newly-broken'],
+    [['fail'], ['fail'], 'baseline-broken'], [['fail'], ['pass'], 'baseline-broken'],
+    [['pass', 'fail'], ['fail', 'fail'], 'flaky'], [['pass', 'pass'], ['fail', 'pass'], 'flaky'],
+    [['pass'], ['timeout'], 'infra-error'], [['infra-error'], ['pass'], 'infra-error'],
+    [['pass'], [], 'infra-error'], [[], ['fail'], 'infra-error'],
+  ];
+  for (const [baseline, candidate, expected] of cases) assert.equal(classifyVerdict(baseline, candidate), expected);
+});
+
+test('injector swaps every nested and pnpm copy, without following external links or counting aliases twice', async (t) => {
+  const root = await temp(t);
+  const workspace = join(root, 'repo');
+  const store = join(workspace, 'node_modules', '.pnpm', 'lib@1.0.0', 'node_modules', '@scope', 'lib');
+  const original = join(workspace, 'node_modules', 'one', 'node_modules', '@scope', 'lib');
+  const nested = join(original, 'node_modules', '@scope', 'lib');
+  const alias = join(workspace, 'node_modules', '@scope', 'lib');
+  const external = join(root, 'outside');
+  const expected = [nested, original, store];
+  for (const copy of [...expected, external]) {
+    await mkdir(copy, { recursive: true });
+    await writeFile(join(copy, 'stale.js'), 'stale');
+  }
+  // Windows test environments do not always grant permission to create reparse points.
+  if (process.platform !== 'win32') {
+    await mkdir(join(alias, '..'), { recursive: true });
+    await symlink(store, alias, 'dir');
+    await symlink(external, join(workspace, 'node_modules', 'external'), 'dir');
+    await symlink(join(root, 'missing'), join(workspace, 'node_modules', 'dangling'), 'dir');
+  }
+  assert.deepEqual(new Set(await findInstalledCopies(workspace, '@scope/lib')), new Set(expected));
+  const actual: string[] = [];
+  await injectPackage(workspace, '@scope/lib', '/work/fixture.tgz', async (path, program, args) => {
+    if (program === 'tar') {
+      assert.deepEqual(args, ['-xzf', '/work/fixture.tgz', '--strip-components=1', '--no-same-owner']);
+      await assert.rejects(readFile(join(path, 'stale.js')), { code: 'ENOENT' });
+      await writeFile(join(path, 'package.json'), '{}');
+    } else {
+      assert.deepEqual(args, ['install', '--omit=dev', '--ignore-scripts', '--no-package-lock']);
+      assert.equal(await readFile(join(path, 'package.json'), 'utf8'), '{}');
+      actual.push(path);
+    }
+  });
+  assert.deepEqual(new Set(actual), new Set(expected));
+  assert.equal(actual.length, 3);
+  assert.equal(await readFile(join(external, 'stale.js'), 'utf8'), 'stale');
+  await assert.rejects(injectPackage(workspace, 'absent', '/work/fixture.tgz'), /No installed copies/);
+});
+
+test('Docker passes resource bounds, keeps only the latest 200 lines and force-removes the container', async (t) => {
+  const workspace = await temp(t);
+  const logPath = join(workspace, 'test.log');
+  const calls: string[][] = [];
+  const sandbox = dockerSandbox('fixture', undefined, async (args, fd) => {
+    calls.push(args);
+    if (typeof fd === 'number') writeSync(fd, Array.from({ length: 205 }, (_, i) => `line ${i}\n`).join(''));
+    return 0;
+  });
+  const output = await sandbox.run({ workspace, cwd: 'packages/pkg', command: 'npm test', logPath, timeoutSeconds: 30 });
+  const [run, remove] = calls;
+  assert.ok(run);
+  const name = run[run.indexOf('--name') + 1];
+  assert.match(name ?? '', /^blastradius-fixture-[a-f0-9]+$/);
+  assert.deepEqual(run.slice(5, 11), ['--cpus', '2', '--memory', '4g', '--pids-limit', '512']);
+  assert.ok(run.includes('/work/packages/pkg'));
+  assert.ok(run.includes('node:22-bookworm'));
+  assert.deepEqual(remove, ['rm', '-f', name]);
+  assert.equal(output.status, 'pass');
+  assert.equal(output.logTail.length, 200);
+  assert.equal(output.logTail[0], 'line 5');
+  assert.match(await readFile(logPath, 'utf8'), /^line 0\n/);
+});
+
+test('Docker deadline force-removes the container and distinguishes test failures from infrastructure', async (t) => {
+  const workspace = await temp(t);
+  const request = { workspace, command: 'exit 1', logPath: join(workspace, 'test.log'), timeoutSeconds: 0.01 };
+  let killed = false;
+  const slow = dockerSandbox('fixture', 'other:22', async (args, _fd, signal) => {
+    if (args[0] === 'rm') { killed = true; return 0; }
+    await delay(1_000, undefined, { signal });
+    return 0;
+  });
+  assert.equal((await slow.run(request)).status, 'timeout');
+  assert.equal(killed, true);
+  for (const [code, status] of [[1, 'fail'], [125, 'infra-error'], [null, 'infra-error']] as const) {
+    const sandbox = dockerSandbox('fixture', undefined, async () => code);
+    assert.equal((await sandbox.run({ ...request, timeoutSeconds: 30 })).status, status);
+  }
+  const missing = dockerSandbox('fixture', undefined, async () => { throw new Error('missing Docker'); });
+  assert.deepEqual((await missing.run({ ...request, timeoutSeconds: 30 })).logTail, ['Error: missing Docker']);
+  await assert.rejects(missing.run({ ...request, cwd: '../outside' }), /cwd must be inside/);
+});
+
+test('Docker integration: real packs and tests, combined output, and deadline', {
+  skip: process.env.BLASTRADIUS_DOCKER_TESTS !== '1', timeout: 180_000,
+}, async (t) => {
+  const root = await temp(t);
+  const workspace = join(root, 'workspace');
+  await mkdir(workspace);
+  await writeFile(join(workspace, 'fixture.txt'), 'mounted\n');
+  const sandbox = dockerSandbox('integration');
+  const request = { workspace, command: 'cat fixture.txt; echo stderr >&2', logPath: join(root, 'docker.log'), timeoutSeconds: 120 };
+  const result = await sandbox.run(request);
+  assert.equal(result.status, 'pass', result.logTail.join('\n'));
+  assert.deepEqual(result.logTail, ['mounted', 'stderr']);
+  assert.equal((await sandbox.run({ ...request, command: 'sleep 30', timeoutSeconds: 2 })).status, 'timeout');
+
+  const config = await fixtureConfig(root);
+  const library = join(root, 'library-source');
+  const project = join(root, 'dependent-source');
+  const vendor = join(project, 'vendor', 'br-fixture');
+  await mkdir(library);
+  await mkdir(vendor, { recursive: true });
+  const manifest = { name: 'br-fixture', version: '1.0.0', main: 'index.cjs' };
+  const commit = async (dir: string, message: string) => {
+    await git(dir, 'add', '.');
+    await git(dir, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '-m', message);
+  };
+  await git(library, 'init');
+  await writeFile(join(library, 'package.json'), JSON.stringify({ ...manifest, scripts: { bundle: 'node bundle.cjs' } }));
+  for (const value of [1, 2]) {
+    await writeFile(join(library, 'bundle.cjs'), `require('node:fs').writeFileSync('index.cjs', 'module.exports = ${value}');`);
+    await commit(library, `bundle ${value}`);
+    await git(library, 'tag', `build-${value}`);
+  }
+  await git(project, 'init');
+  await writeFile(join(vendor, 'package.json'), JSON.stringify(manifest));
+  await writeFile(join(project, 'package.json'), JSON.stringify({
+    name: 'dependent-fixture', version: '1.0.0', dependencies: { 'br-fixture': 'file:vendor/br-fixture' },
+    scripts: { test: 'node test.cjs' },
+  }));
+  await writeFile(join(project, 'test.cjs'), "require('node:assert/strict').equal(require('br-fixture'), 1);");
+  await commit(project, 'test the fixture API');
+
+  config.target = { npmName: 'br-fixture', repoUrl: pathToFileURL(library).href, baselineRef: 'build-1', candidateRef: 'build-2' };
+  config.runner.flakeReruns = 0;
+  const packer = libraryPacker(config, 'integration', sandbox);
+  const baseline = await packer.packAt(config.target.baselineRef);
+  const candidate = await packer.packAt(config.target.candidateRef);
+  assert.ok(baseline.builtBundle && candidate.builtBundle);
+  const comparison = await runDependent({
+    config, runId: 'integration', log: new RunLog(config.paths.runsDir, 'integration'), sandbox,
+    dependent: { npmName: 'dependent-fixture', repoUrl: pathToFileURL(project).href },
+    tarballs: { baseline: baseline.tarball, candidate: candidate.tarball },
+  });
+  assert.equal(comparison.verdict, 'newly-broken', JSON.stringify(comparison));
+  assert.deepEqual(comparison.baseline.map(({ status }) => status), ['pass', 'pass']);
+  assert.deepEqual(comparison.candidate.map(({ status }) => status), ['fail']);
+});
+test('dependent uses a sparse standalone checkout, tests both tarballs and confirms a regression', async (t) => {
+  const root = await temp(t);
+  const config = await fixtureConfig(root);
+  const dependent = config.dependents[0];
+  assert.ok(dependent);
+  const tarball = join(root, 'fixture.tgz');
+  await writeFile(tarball, 'fixture');
+  const gitArgs: string[][] = [];
+  const steps: string[] = [];
+  const runId = 'aws';
+  const log = new RunLog(config.paths.runsDir, runId);
+  const result = await runDependent({ config, runId, log, dependent, tarballs: { baseline: tarball, candidate: tarball },
+    async runGit(workspace, ...args) {
+      gitArgs.push(args);
+      if (args[0] === 'checkout') await mkdir(join(workspace, dependent.subdirectory ?? ''), { recursive: true });
+      return 'abc123\n';
+    },
+    sandbox: { async run({ cwd, command, logPath }) {
+      const step = basename(logPath, '.log');
+      steps.push(step);
+      if (step === 'setup') assert.match(command, /fast-xml-parser.*5\.6\.0/);
+      if (step === 'install') assert.equal(command, 'npm_config_workspaces=false npm install');
+      if (step.startsWith('inject-')) {
+        assert.equal(cwd, '.');
+        assert.match(command, /injector\.mjs.+fast-xml-parser.+library\.tgz/);
+      } else assert.equal(cwd, dependent.subdirectory);
+      if (step.startsWith('candidate-')) return { ...pass, status: 'fail', exitCode: 1 };
+      return pass;
+    } },
+  });
+  assert.deepEqual(gitArgs[2], ['fetch', '--depth=1', '--filter=blob:none', '--', 'origin', 'v3.1031.0']);
+  assert.deepEqual(gitArgs[3], ['sparse-checkout', 'set', '--no-cone', '--', '/packages-internal/xml-builder/']);
+  assert.deepEqual(steps, ['setup', 'install', 'inject-baseline-1', 'baseline-1', 'inject-candidate-1', 'candidate-1',
+    'candidate-2', 'candidate-3', 'inject-baseline-2', 'baseline-2']);
+  assert.equal(result.commit, 'abc123');
+  assert.equal(result.verdict, 'newly-broken');
+  assert.equal(result.candidate.length, 3);
+  assert.deepEqual(readRunLog(config.paths.runsDir, runId).map(({ agent, event }) => `${agent}:${event}`), [
+    'runner:job.started', 'runner:install.done', 'runner:baseline.pass', 'runner:candidate.fail',
+    'runner:candidate.fail', 'runner:candidate.fail', 'runner:baseline.pass', 'runner:verdict',
+  ]);
+});
+
+test('dependent honors npm, pnpm, Yarn classic and Yarn modern locks; timeouts are infra errors', async (t) => {
+  const root = await temp(t);
+  const config = await fixtureConfig(root);
+  const tarball = join(root, 'fixture.tgz');
+  await writeFile(tarball, 'fixture');
+  const locks = [
+    ['package-lock.json', '{}', 'npm ci'],
+    ['pnpm-lock.yaml', '', 'corepack pnpm install --frozen-lockfile'],
+    ['yarn.lock', '# yarn lockfile v1', 'corepack yarn install --frozen-lockfile'],
+    ['yarn.lock', '__metadata:', 'YARN_NODE_LINKER=node-modules corepack yarn install --immutable'],
+  ];
+  for (const [index, [lock = '', contents = '', expected]] of locks.entries()) {
+    const runId = `lock-${index}`;
+    const result = await runDependent({ config, runId, log: new RunLog(config.paths.runsDir, runId),
+      dependent: { npmName: 'fixture', repoUrl: 'https://github.com/fixture/repo' },
+      tarballs: { baseline: tarball, candidate: tarball },
+      async runGit(workspace, ...args) {
+        if (args[0] === 'fetch') assert.equal(args.at(-1), 'HEAD');
+        if (args[0] === 'checkout') await writeFile(join(workspace, lock), contents);
+        return 'commit';
+      },
+      sandbox: { async run({ command, logPath }) {
+        if (basename(logPath) === 'install.log') assert.equal(command, expected);
+        if (command === 'npm test') return { ...pass, status: 'timeout', exitCode: null };
+        return pass;
+      } },
+    });
+    assert.equal(result.verdict, 'infra-error');
+    assert.equal(result.baseline[0]?.status, 'timeout');
+    assert.match(result.error ?? '', /baseline-1: timeout/);
+  }
+  const runId = 'clone-failure';
+  const result = await runDependent({ config, runId, log: new RunLog(config.paths.runsDir, runId),
+    dependent: { npmName: 'fixture', repoUrl: 'https://github.com/fixture/repo' },
+    tarballs: { baseline: tarball, candidate: tarball },
+    async runGit() { throw new Error('clone failed'); },
+    sandbox: { async run() { throw new Error('should not install'); } },
+  });
+  assert.equal(result.verdict, 'infra-error');
+  assert.equal(result.error, 'clone failed');
+});

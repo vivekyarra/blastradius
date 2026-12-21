@@ -1,13 +1,23 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, open, readFile, rename, rm } from 'node:fs/promises';
+import { access, mkdir, open, readFile, rename, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 export function isMissingFile(error: unknown): boolean {
   return error instanceof Error && 'code' in error && error.code === 'ENOENT';
 }
 
-export async function writeJsonAtomic(path: string, value: unknown): Promise<void> {
-  const json = JSON.stringify(value);
+export async function exists(path: string): Promise<boolean> {
+  try {
+    await access(path);
+    return true;
+  } catch (error) {
+    if (!isMissingFile(error)) throw error;
+    return false;
+  }
+}
+
+export async function writeJsonAtomic(path: string, value: unknown, spaces?: number): Promise<void> {
+  const json = JSON.stringify(value, null, spaces);
   if (json === undefined) throw new TypeError('Expected a serializable JSON value');
   const dir = dirname(path);
   await mkdir(dir, { recursive: true });

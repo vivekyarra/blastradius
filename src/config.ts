@@ -7,6 +7,23 @@ const nonempty = z.string().trim().min(1);
 const npmName = z.string().max(214).regex(/^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/, 'Expected an npm package name');
 const repoUrl = z.url({ protocol: /^(?:https?|ssh|git)$/ });
 
+export const DEFAULT_DOCKER_IMAGE = 'node:22-bookworm';
+
+export const dependentSchema = z.strictObject({
+  npmName,
+  repoUrl,
+  ref: nonempty.optional(),
+  subdirectory: nonempty.refine((value) => value.split('/').every((part) =>
+    part !== '' && part !== '.' && part !== '..' && !/[\\:\x00-\x1f]/.test(part)), 'Expected a relative repository path').optional(),
+  sparse: z.boolean().optional(),
+  setup: z.array(nonempty).optional(),
+  testCommand: nonempty.optional(),
+  skip: nonempty.optional(),
+}).refine(({ sparse, subdirectory }) => !sparse || subdirectory !== undefined, {
+  path: ['subdirectory'], message: 'Sparse checkout requires a subdirectory',
+});
+export type Dependent = z.infer<typeof dependentSchema>;
+
 export const configSchema = z.strictObject({
   target: z.strictObject({
     npmName,
@@ -14,17 +31,12 @@ export const configSchema = z.strictObject({
     baselineRef: nonempty,
     candidateRef: nonempty,
   }),
-  dependents: z.array(z.strictObject({
-    npmName,
-    repoUrl,
-    subdirectory: nonempty.optional(),
-    testCommand: nonempty.optional(),
-    skip: nonempty.optional(),
-  })),
+  dependents: z.array(dependentSchema),
   runner: z.strictObject({
     parallelism: z.int().positive(),
     testTimeoutSeconds: z.int().positive(),
     flakeReruns: z.int().nonnegative(),
+    dockerImage: nonempty.regex(/^[a-z0-9][a-z0-9./:_@-]*$/i).optional(),
   }),
   paths: z.strictObject({
     runsDir: nonempty,

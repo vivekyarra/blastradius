@@ -5,7 +5,19 @@
     "baselineRef": "v5.6.0",
     "candidateRef": "v5.7.0"
   },
-  "dependents": [],
+  "dependents": [
+    {
+      "npmName": "@aws-sdk/xml-builder",
+      "repoUrl": "https://github.com/aws/aws-sdk-js-v3",
+      "ref": "v3.1031.0",
+      "subdirectory": "packages-internal/xml-builder",
+      "sparse": true,
+      "setup": [
+        "node -e 'require(\"node:fs\").writeFileSync(\"package.json\", JSON.stringify({name:\"@aws-sdk/xml-builder\",private:true,dependencies:{\"@smithy/types\":\"^4.14.1\",tslib:\"^2.6.2\",\"fast-xml-parser\":\"5.6.0\"},devDependencies:{vitest:\"^4.1.0\"}}))'"
+      ],
+      "testCommand": "npx vitest run src"
+    }
+  ],
   "runner": {
     "parallelism": 2,
     "testTimeoutSeconds": 300,

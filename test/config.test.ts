@@ -62,6 +62,18 @@ test('accepts a dependent without optional fields', async (t) => {
   assert.deepEqual((await loadConfig(path)).dependents, dependents);
 });
 
+test('accepts Docker and sparse setup options, but rejects unsafe or missing sparse paths', async (t) => {
+  const entry = { ...validFile.dependents[0], ref: 'v1.2.3', sparse: true, setup: ['node setup.cjs'] };
+  const runner = { ...validFile.runner, dockerImage: 'node:22-bookworm' };
+  const path = await writeConfig(t, JSON.stringify({ ...validFile, runner, dependents: [entry] }));
+  assert.deepEqual((await loadConfig(path)).dependents, [entry]);
+  assert.deepEqual((await loadConfig(path)).runner, runner);
+  for (const subdirectory of [undefined, '../outside', 'C:\\outside', '/outside']) {
+    const invalid = await writeConfig(t, JSON.stringify({ ...validFile, dependents: [{ ...entry, subdirectory }] }));
+    await assert.rejects(loadConfig(invalid), reportsFields(['dependents.0.subdirectory']));
+  }
+});
+
 test('reports all invalid nested fields in one error', async (t) => {
   const path = await writeConfig(t, JSON.stringify({
     target: { npmName: 'not a package', repoUrl: 'invalid', baselineRef: ' ', candidateRef: null },

@@ -1,14 +1,19 @@
 #!/usr/bin/env node
+import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
-import { loadConfig } from './config.js';
-import { readRunLog, renderLogText } from './state/run-log.js';
+import { DEFAULT_CONFIG_PATH, loadConfig } from './config.js';
+import { scoutDependents, writeScoutConfig } from './crew/scout.js';
+import { libraryPacker } from './library/packer.js';
+import { dockerSandbox } from './runner/docker.js';
+import { RunLog, readRunLog, renderLogText } from './state/run-log.js';
 
 const help = `Usage: blastradius validate-config [path]
        blastradius log <runId> [--follow]
+       blastradius scout --limit N
        blastradius --help
 
-Validate configuration or view a run log using the configured runs directory.`;
+Validate configuration, discover dependents, or view a run log.`;
 
 async function printLog(runId: string, follow: boolean): Promise<void> {
   const { paths } = await loadConfig();
@@ -24,9 +29,19 @@ async function printLog(runId: string, follow: boolean): Promise<void> {
   } while (follow);
 }
 
+async function scout(limit: number): Promise<void> {
+  const config = await loadConfig();
+  const runId = `scout-${randomUUID()}`;
+  const log = new RunLog(config.paths.runsDir, runId);
+  const versionAt = (ref: string) => libraryPacker(config, runId, dockerSandbox(runId)).versionAt(ref);
+  const found = await scoutDependents({ config, log, limit, versionAt });
+  await writeScoutConfig(DEFAULT_CONFIG_PATH, config, found);
+  console.log(`Added ${found.length} dependents to ${DEFAULT_CONFIG_PATH}; decision log: ${runId}`);
+}
+
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
-    options: { help: { type: 'boolean' }, follow: { type: 'boolean' } },
+    options: { help: { type: 'boolean' }, follow: { type: 'boolean' }, limit: { type: 'string' } },
     allowPositionals: true,
   });
   if (values.help || positionals.length === 0) {
@@ -35,11 +50,17 @@ async function main(): Promise<void> {
   }
 
   const [command, path, ...extra] = positionals;
-  if (command === 'log' && path !== undefined && extra.length === 0) {
+  if (command === 'scout' && path === undefined && !values.follow && /^\d+$/.test(values.limit ?? '')) {
+    const limit = Number(values.limit);
+    if (!Number.isSafeInteger(limit) || limit < 1) throw new Error(help);
+    await scout(limit);
+    return;
+  }
+  if (command === 'log' && path !== undefined && extra.length === 0 && values.limit === undefined) {
     await printLog(path, values.follow ?? false);
     return;
   }
-  if (command !== 'validate-config' || extra.length > 0 || values.follow) {
+  if (command !== 'validate-config' || extra.length > 0 || values.follow || values.limit !== undefined) {
     throw new Error(help);
   }
 

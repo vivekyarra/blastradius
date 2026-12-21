@@ -38,7 +38,7 @@ test('validates the backtest config using the default or an explicit path', () =
   for (const path of [[], ['blastradius.config.json']]) {
     const { status, stdout, stderr } = run('validate-config', ...path);
     assert.equal(status, 0);
-    assert.match(stdout, /^Valid config: fast-xml-parser \(v5\.6\.0 -> v5\.7\.0\), 0 dependents\s*$/);
+    assert.match(stdout, /^Valid config: fast-xml-parser \(v5\.6\.0 -> v5\.7\.0\), 1 dependents\s*$/);
     assert.equal(stderr, '');
   }
 });
@@ -62,7 +62,8 @@ test('prints config errors and exits 1 for invalid or missing files', async (t) 
 });
 
 test('rejects unknown commands, flags and extra positional arguments', () => {
-  for (const args of [['run'], ['--unknown'], ['validate-config', 'first.json', 'extra'], ['validate-config', '--follow'], ['log']]) {
+  for (const args of [['run'], ['--unknown'], ['validate-config', 'first.json', 'extra'], ['validate-config', '--follow'], ['log'],
+    ['scout'], ['scout', '--limit', '0'], ['scout', '--limit', 'not-a-number'], ['log', 'demo', '--limit', '2']]) {
     const { status, stdout, stderr } = run(...args);
     assert.equal(status, 1);
     assert.equal(stdout, '');

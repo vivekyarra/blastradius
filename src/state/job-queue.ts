@@ -60,6 +60,10 @@ export async function openJobQueue(
     lease(): LeasedWork | undefined {
       return queue.lease(`blastradius-${process.pid}`);
     },
+    renewEveryMs: Math.max(1, Math.floor((leaseVisibilityMs ?? 30_000) / 3)),
+    renew(lease: LeasedWork): void {
+      queue.renewLease(lease.leaseId);
+    },
     async complete(lease: LeasedWork, result: JsonValue): Promise<void> {
       // The ack is authoritative. If killed before the file is published, opening repairs it.
       const item = queue.complete(lease.leaseId, { result: { value: result } });
