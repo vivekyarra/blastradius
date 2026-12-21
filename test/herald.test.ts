@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { emptyGate } from '../src/crew/gatekeeper.js';
-import { generateReport, verdictSummary } from '../src/crew/herald.js';
+import { generateReport, plainText, verdictSummary } from '../src/crew/herald.js';
 import { writeJsonAtomic } from '../src/state/atomic.js';
 import { fixtureConfig } from './fixtures/crew.js';
 
@@ -107,4 +107,9 @@ test('Herald counts every verdict separately so exclusions never hide inside inf
     .map((verdict) => ({ verdict }));
   assert.equal(verdictSummary(rows), 'Verdicts (8 dependents): 1 newly-broken, 2 compatible, 1 timeout, 1 install-failed, 1 not-a-dependent, 1 unavailable, 1 infra-error.');
   assert.equal(verdictSummary([]), 'Verdicts (0 dependents): none recorded.');
+});
+
+test('Herald strips terminal colours so failing test lines read cleanly', () => {
+  assert.equal(plainText('\u001b[31m\u001b[1m×\u001b[22m parses XML\u001b[39m 5\u001b[2mms\u001b[22m'), '× parses XML 5ms');
+  assert.equal(plainText('values[31m] stay'), 'values[31m] stay');
 });

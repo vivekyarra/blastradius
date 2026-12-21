@@ -99,7 +99,8 @@ function breakLines({ config }: ReportRun, { judge, bisect, results }: Facts): L
       const dependent = config.dependents.find(({ npmName }) => npmName === name);
       const tail = results.find(({ npmName }) => npmName === name)?.candidate.find(({ status }) => status === 'fail')?.logTail
         ?? (cluster.fastest === name ? cluster.failingTail : []);
-      const failure = tail.find((line) => /\b(?:FAIL|AssertionError|TypeError|Error:)\b|[✕×]/.test(line)) ?? tail.find((line) => line.trim());
+      const lines = tail.map(plainText);
+      const failure = lines.find((line) => /\b(?:FAIL|AssertionError|TypeError|error TS\d+)\b|\bError:|[✕×]/.test(line)) ?? lines.find((line) => line.trim());
       rows.push([dependent ? link(name, dependent.repoUrl) : name, ` — ${failure?.trim().slice(0, 400) || 'failing test line not recorded'}`]);
     }
   }
@@ -241,7 +242,9 @@ function sections(run: ReportRun, data: Facts): Section[] {
   ];
 }
 
-const safeText = (text: string) => redact(text).replace(/[\u0000-\u001f\u007f]/g, ' ');
+// Test runners colour their output; drop whole escape sequences, not just the invisible ESC byte.
+export const plainText = (text: string) => text.replace(/\u001b\[[\d;?]*[A-Za-z]/g, '').replace(/[\u0000-\u001f\u007f]/g, ' ');
+const safeText = (text: string) => plainText(redact(text));
 const md = (text: string) => safeText(text).replace(/[\\`*[\]<>_]/g, '\\$&');
 const html = (text: string) => safeText(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
