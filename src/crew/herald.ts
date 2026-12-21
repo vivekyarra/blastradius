@@ -30,7 +30,7 @@ async function files<T>(run: ReportRun, dir: string, pattern: RegExp) {
     if (!isMissingFile(error)) throw error;
     return [];
   });
-  return Promise.all(names.filter((name) => pattern.test(name)).sort().map(async (name) => ({
+  return Promise.all(names.filter((name) => pattern.test(name)).sort((a, b) => a.localeCompare(b, 'en-US')).map(async (name) => ({
     name, value: await readJson<T>(artifact(run, dir, name)),
   })));
 }
