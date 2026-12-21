@@ -161,7 +161,9 @@ export function tirionWorker({ context, cluster, culprit, candidate, branch }: F
 
 async function launchTirion(worktree: string, raw: string, stdin: string): Promise<boolean> {
   const systemEnv = Object.fromEntries(['USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'SystemRoot', 'ComSpec', 'PATHEXT',
-    'XDG_CONFIG_HOME', 'XDG_DATA_HOME'].flatMap((key) => {
+    'XDG_CONFIG_HOME', 'XDG_DATA_HOME',
+    // Tirion's built-in SonarQube checks (Vortex) read their connection from these variables.
+    'TIRION_VORTEX_TOKEN', 'TIRION_VORTEX_CLOUD', 'TIRION_VORTEX_ORGANIZATION', 'TIRION_VORTEX_PROJECT'].flatMap((key) => {
     const value = process.env[key];
     return value === undefined ? [] : [[key, value]];
   }));

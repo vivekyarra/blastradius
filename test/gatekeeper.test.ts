@@ -75,7 +75,8 @@ test('GitHub fork uses an ephemeral credential, reuses its PR and looks for the 
     if (args[0] === 'auth') return 'fixture-token';
     if (args[0] === 'api') {
       assert.match(args[1] ?? '', /fixture\/project\/commits\/commit\/check-runs/);
-      return JSON.stringify({ check_runs: [{ name: 'Quality Gate', status: 'completed', app: { slug: 'sonarcloud' } }] });
+      // The app slug and check name GitHub reports for SonarQube Cloud today.
+      return JSON.stringify({ check_runs: [{ name: 'SonarCloud Code Analysis', status: 'completed', app: { slug: 'sonarqubecloud' } }] });
     }
     assert.ok(args.includes('fixture/project'));
     if (args[0] === 'repo') return 'main';

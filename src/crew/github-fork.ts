@@ -50,6 +50,6 @@ export function githubFork(url: string, cwd: string, execute = command) {
     // SonarCloud's PR status is not revision-scoped. Require its completed GitHub
     // check on the exact pushed commit so an old analysis cannot satisfy a retry.
     return result.check_runs.some(({ status, app, name }) => status === 'completed'
-      && /^(?:sonarcloud|sonarqube-cloud)$/.test(app?.slug ?? '') && /sonar(?:cloud|qube)|quality gate/i.test(name));
+      && /^(?:sonarcloud|sonarqube-?cloud)$/.test(app?.slug ?? '') && /sonar(?:cloud|qube)|quality gate/i.test(name));
   }
 }

@@ -17,7 +17,7 @@
       "subdirectory": "packages-internal/xml-builder",
       "sparse": true,
       "setup": [
-        "node -e 'require(\"node:fs\").writeFileSync(\"package.json\", JSON.stringify({name:\"@aws-sdk/xml-builder\",private:true,dependencies:{\"@smithy/types\":\"^4.14.1\",tslib:\"^2.6.2\",\"fast-xml-parser\":\"5.6.0\"},devDependencies:{vitest:\"^4.1.0\"}}))'"
+        "node -e 'require(\"node:fs\").writeFileSync(\"package.json\", JSON.stringify({\"name\":\"xml-builder-harness\",\"private\":true,\"type\":\"module\",\"dependencies\":{\"@smithy/types\":\"4.14.1\",\"tslib\":\"2.8.1\",\"fast-xml-parser\":\"5.6.0\"},\"devDependencies\":{\"vitest\":\"4.0.17\",\"happy-dom\":\"20.0.11\"}}))'"
       ],
       "testCommand": "npx vitest run src"
     }
