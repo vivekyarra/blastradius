@@ -1,0 +1,22 @@
+{
+  "target": {
+    "npmName": "fast-xml-parser",
+    "repoUrl": "https://github.com/NaturalIntelligence/fast-xml-parser",
+    "baselineRef": "v5.6.0",
+    "candidateRef": "v5.7.0"
+  },
+  "dependents": [],
+  "runner": {
+    "parallelism": 2,
+    "testTimeoutSeconds": 300,
+    "flakeReruns": 2
+  },
+  "paths": {
+    "runsDir": "runs/",
+    "stateDir": ".blastradius/state"
+  },
+  "sonar": {
+    "organization": "vivekyarra",
+    "projectKey": "vivekyarra_blastradius"
+  }
+}
