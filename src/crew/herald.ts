@@ -88,11 +88,12 @@ function headline(candidate: string, { results, log }: Facts) {
 
 function breakLines({ config }: ReportRun, { judge, bisect, results }: Facts): Line[] {
   const rows: Line[] = [];
+  const nameOf = breakNames(judge);
   for (const cluster of judge) {
     const finding = bisect.find((row) => row.cluster === cluster.cluster);
     const culprit = finding?.culprit;
     const repo = config.target.repoUrl.replace(/(?:\.git)?\/$|\.git$/i, '');
-    rows.push([`${cluster.cluster}: ${cluster.blame}. `, ...(culprit ? ['Culprit ',
+    rows.push([`${nameOf(cluster.cluster)}: ${blameText[cluster.blame]}. `, ...(culprit ? ['Culprit ',
       link(culprit.sha.slice(0, 8), `${repo}/commit/${encodeURIComponent(culprit.sha)}`), ` — ${culprit.subject}.`] :
       [`Culprit not established${finding?.unresolved ? `: ${finding.unresolved}` : '.'}`])]);
     rows.push([cluster.explanation]);
@@ -111,6 +112,19 @@ function breakLines({ config }: ReportRun, { judge, bisect, results }: Facts): L
   return rows;
 }
 
+/** Readers know breaks by number and by project; cluster hashes only matter inside the evidence files. */
+export function breakNames(judge: readonly Pick<JudgedCluster, 'cluster' | 'dependents'>[]): (cluster: string) => string {
+  const names = new Map(judge.map(({ cluster, dependents }, index) => [cluster,
+    `Break ${index + 1} (${dependents.length === 1 ? dependents[0] : `${dependents.length} projects`})`]));
+  return (cluster) => names.get(cluster) ?? cluster;
+}
+
+const blameText: Record<JudgedCluster['blame'], string> = {
+  'library-regression': 'the library broke existing callers',
+  'dependent-relied-on-internal': 'the project relied on library internals',
+  environment: 'an environment problem',
+};
+
 function attemptLine(run: ReportRun, attempt: FixAttempt, previous?: FixAttempt): Line {
   const { number, tirion, pr, gate } = attempt;
   const sonar = new URL('https://sonarcloud.io/summary/new_code');
@@ -127,6 +141,9 @@ function attemptLine(run: ReportRun, attempt: FixAttempt, previous?: FixAttempt)
   }).length;
   const issueChange = comparable ? `${absent} prior issues no longer reported` : 'issues fixed not verifiable from saved analyses';
   const analyzed = gate.gate === 'passed' || gate.gate === 'failed';
+  if (attempt.sha && !pr) {
+    return [`Attempt ${number}: Tirion session ${tirion.session_id ?? 'not recorded'}. Rejected before a pull request, because the patch did not repair every broken project. The failure went back to Tirion.`];
+  }
   return [`Attempt ${number}: Tirion session ${tirion.session_id ?? 'not recorded'} (${tirion.outcome}; ${tirion.exit_classification}). `,
     'SonarQube quality gate: ', pr ? link(gate.gate, sonar.href) : gate.gate,
     ...(analyzed ? [] : [' — gate was not verified']),
@@ -137,10 +154,11 @@ function attemptLine(run: ReportRun, attempt: FixAttempt, previous?: FixAttempt)
 
 function fixLines(run: ReportRun, { judge, attempts, verify }: Facts): Line[] {
   const lines: Line[] = [];
+  const nameOf = breakNames(judge);
   const clusters = new Set([...judge.filter(({ blame }) => blame === 'library-regression').map(({ cluster }) => cluster), ...attempts.keys()]);
   for (const cluster of clusters) {
     const rounds = attempts.get(cluster) ?? [];
-    lines.push([`${cluster}: ${rounds.length} saved fix attempts`]);
+    lines.push([`${nameOf(cluster)}: ${rounds.length} fix ${rounds.length === 1 ? 'attempt' : 'attempts'}`]);
     for (const [index, attempt] of rounds.entries()) lines.push(attemptLine(run, attempt, rounds[index - 1]));
     const proof = verify.find((row) => row.cluster === cluster);
     if (proof && proof.tests.length > 0) {
@@ -156,8 +174,9 @@ function fixLines(run: ReportRun, { judge, attempts, verify }: Facts): Line[] {
   return lines;
 }
 
-function problems({ log, results, bisect, verify }: Facts): Line[] {
+function problems({ log, results, bisect, verify, judge }: Facts): Line[] {
   const lines: Line[] = [];
+  const nameOf = breakNames(judge);
   const restarts = log.filter(({ event }) => event === 'run.resumed');
   lines.push([`Restarts: ${restarts.length} recorded.`]);
   for (const row of log) {
@@ -175,8 +194,8 @@ function problems({ log, results, bisect, verify }: Facts): Line[] {
     const reason = exclusionReasons[verdict];
     if (reason) lines.push([`${npmName}: ${verdict} — ${reason}; excluded from the break comparison.`]);
   }
-  for (const row of bisect) if (row.unresolved) lines.push([`${row.cluster}: bisect unresolved — ${row.unresolved}`]);
-  for (const row of verify) for (const reason of row.reasons) lines.push([`${row.cluster}: ${reason}`]);
+  for (const row of bisect) if (row.unresolved) lines.push([`${nameOf(row.cluster)}: bisect unresolved — ${row.unresolved}`]);
+  for (const row of verify) for (const reason of row.reasons) lines.push([`${nameOf(row.cluster)}: ${reason}`]);
   return lines;
 }
 
@@ -230,8 +249,10 @@ function stats({ log, results, bisect, retests, usage, libraryTests }: Facts): L
 
 function sections(run: ReportRun, data: Facts): Section[] {
   const problemsFound = problems(data);
-  const approvals = data.approvals.map(({ cluster, pr }) => [prLink(pr), ` — ${cluster}; awaiting human approval per approvals.json`]);
-  const notProven = data.verify.filter(({ verdict }) => verdict !== 'fix-proven').map(({ cluster }) => [`${cluster}: fix not proven.`]);
+  const nameOf = breakNames(data.judge);
+  const approvals = data.approvals.map(({ cluster, pr }) => [prLink(pr), ` — ${nameOf(cluster)}; ${
+    data.verify.some((row) => row.cluster === cluster && row.verdict === 'fix-proven') ? 'proven on real projects' : 'not proven yet'}, awaiting human approval per approvals.json`]);
+  const notProven = data.verify.filter(({ verdict }) => verdict !== 'fix-proven').map(({ cluster }) => [`${nameOf(cluster)}: fix not proven.`]);
   const failed = data.log.filter(({ event }) => event === 'phase.failed' || event === 'job.dead-lettered').map((row) => [eventText(row)]);
   for (const { npmName, verdict } of data.results) if (verdict === 'infra-error') failed.push([`${npmName}: infrastructure error.`]);
   return [
