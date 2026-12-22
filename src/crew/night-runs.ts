@@ -33,7 +33,14 @@ export async function planNight(config: Config, id: string): Promise<NightPlan> 
 export function comparison(plan: NightPlan, runId: string, index: number, token: string | undefined): ReportRun {
   const config = withToken(plan.config, token);
   const target = plan.multi ? config.targets?.[index] ?? config.target : config.target;
-  return { config: { ...config, target }, runId };
+  const { dependentRefs } = target;
+  const dependents = dependentRefs === undefined ? config.dependents : config.dependents.map((dependent) => {
+    const then = dependentRefs[dependent.npmName];
+    if (then === undefined) return dependent;
+    if (then === null) return { ...dependent, skip: dependent.skip ?? 'did not exist yet when the candidate was released' };
+    return { ...dependent, ...(typeof then === 'string' ? { ref: then } : then) };
+  });
+  return { config: { ...config, dependents, target }, runId };
 }
 
 export async function nightRuns(config: Config, id: string): Promise<ReportRun[]> {

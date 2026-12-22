@@ -39,6 +39,8 @@ const targetSchema = z.strictObject({
   baselineRef: nonempty,
   candidateRef: nonempty,
   forkRepoUrl: githubFork.optional(),
+  /** The commit of each dependent to test for this comparison, so a backtest sees projects as they were then. Null: it did not exist yet. */
+  dependentRefs: z.record(z.string(), z.union([nonempty, z.strictObject({ ref: nonempty, testCommand: nonempty }), z.null()])).optional(),
 });
 
 const fileSchema = z.strictObject({

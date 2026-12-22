@@ -126,3 +126,14 @@ test('night rejects invalid time budgets before touching run files', async (t) =
   }
   assert.deepEqual(await nightRuns(config, 'invalid'), [{ config, runId: 'invalid' }]);
 });
+
+test('each comparison tests dependents at its own commits and skips ones that did not exist yet', async (t) => {
+  const { config } = await fixture(t);
+  config.dependents = ['old', 'new', 'steady'].map((npmName) => ({ npmName, repoUrl: `https://github.com/fixture/${npmName}` }));
+  config.targets = [{ ...config.target, dependentRefs: { old: { ref: 'abc123', testCommand: 'npm run old' }, new: null } }, config.target];
+  await runNight({ config, runId: 'asof', print() {}, prune: async () => {}, crew: (options) => runCrew({ ...options, handlers: { async scout() { return null; }, async matrix() { return null; } } }) });
+  const [then, now] = await nightRuns(config, 'asof');
+  assert.deepEqual(then?.config.dependents.map(({ ref, skip }) => ref ?? skip), ['abc123', 'did not exist yet when the candidate was released', undefined]);
+  assert.equal(then?.config.dependents[0]?.testCommand, 'npm run old');
+  assert.deepEqual(now?.config.dependents.map(({ ref, skip }) => ref ?? skip), [undefined, undefined, undefined]);
+});
