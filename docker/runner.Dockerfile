@@ -1,5 +1,5 @@
 # BlastRadius runner: the Node image plus the tools and browser libraries real dependents' test suites reach for.
-# Build: docker build -t blastradius-runner:2 -f docker/runner.Dockerfile docker
+# Build: docker build -t blastradius-runner:3 -f docker/runner.Dockerfile docker
 FROM oven/bun:1 AS bun
 FROM node:24-bookworm AS node24
 FROM node:22-bookworm

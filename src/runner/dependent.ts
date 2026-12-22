@@ -213,6 +213,7 @@ function dependentWorkspace({ config, runId, dependent, sandbox, runGit = git }:
 fi`;
   const run = (step: string, command: string, directory = cwd, syncPaths: readonly string[] = [],
     timeoutSeconds = testTimeout) => sandbox.run({
+    ...(dependent.memoryGb === undefined ? {} : { memoryGb: dependent.memoryGb }),
     workspace, volume, cwd: directory, command: `${selectNode}${seeded ? '' : `${restoreCheckout}\n`}${command}`, timeoutSeconds,
     // Seed once: recopying the checkout would overwrite setup changes and generated files.
     ...(seeded ? { syncPaths } : {}),

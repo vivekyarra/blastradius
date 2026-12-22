@@ -178,7 +178,7 @@ export function tirionWorker({ context, cluster, culprit, candidate, branch }: F
       // Only a real failure is evidence against the fix. The final verification still has to settle anything inconclusive.
       if (status === 'fail') {
         const lines = logTail.map((line) => stripColours(line)).filter((line) => line.trim());
-        const errors = [...new Set(lines.filter((line) => /error TS\d+|\w*Error:|\bFAIL\b|not ok/.test(line)))].slice(0, 20);
+        const errors = [...new Set(lines.filter((line) => /error TS\d+|Error:|\bFAIL\b|not ok/.test(line)))].slice(0, 20);
         return { passed: false, feedback: redact(`${npmName} still fails with this fix.\n${[...errors, '...', ...lines.slice(-20)].join('\n')}`).slice(0, 8_000) };
       }
     }

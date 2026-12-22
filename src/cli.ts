@@ -12,6 +12,7 @@ import { RunLog, readRunLog, renderLogText } from './state/run-log.js';
 const help = `Usage: blastradius validate-config [path]
        blastradius log <runId> [--follow] [--config path]
        blastradius scout --limit N
+       blastradius preflight [--config path]
        blastradius night [--run-id <id>] [--config path] [--hours N]
        blastradius status <runId> [--config path]
        blastradius report <runId> [--config path]
@@ -62,13 +63,19 @@ async function main(): Promise<void> {
   if (extra.length || (command !== 'log' && values.follow !== undefined) ||
       (command !== 'scout' && values.limit !== undefined) ||
       (command !== 'night' && (values['run-id'] !== undefined || values.hours !== undefined)) ||
-      (values.config !== undefined && !['night', 'status', 'log', 'report'].includes(command ?? ''))) throw new Error(help);
+      (values.config !== undefined && !['night', 'preflight', 'status', 'log', 'report'].includes(command ?? ''))) throw new Error(help);
   if (command === 'night' && path === undefined) {
     const { runNight } = await import('./crew/night.js');
     const hours = values.hours === undefined ? undefined : Number(values.hours);
     const { NetworkGuard } = await import('./state/network.js');
     await runNight({ config: await loadConfig(values.config), network: new NetworkGuard(), ...(hours === undefined ? {} : { hours }),
       ...(values['run-id'] === undefined ? {} : { runId: values['run-id'] }) });
+    return;
+  }
+  if (command === 'preflight' && path === undefined) {
+    const { preflight } = await import('./crew/preflight.js');
+    const rows = [...(await preflight(await loadConfig(values.config), `preflight-${Date.now()}`)).values()].flat();
+    if (rows.some(({ ready }) => !ready)) process.exitCode = 1;
     return;
   }
   if (command === 'status' && path !== undefined) {

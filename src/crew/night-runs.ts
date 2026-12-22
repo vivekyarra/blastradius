@@ -6,7 +6,7 @@ import type { ReportRun } from './herald.js';
 
 type SavedConfig = Omit<Config, 'sonar'> & { sonar: Omit<Config['sonar'], 'token'> };
 export type SavedRun = { owner: string; config: SavedConfig };
-type NightPlan = { config: SavedConfig; ids: string[]; multi: boolean };
+export type NightPlan = { config: SavedConfig; ids: string[]; multi: boolean };
 const planPath = (config: Config, id: string) => runPath(config.paths.stateDir, id, 'night.json');
 export const configPath = (config: Config, id: string) => runPath(config.paths.stateDir, id, 'night-config.json');
 

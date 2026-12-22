@@ -25,6 +25,8 @@ export const dependentSchema = z.strictObject({
   skip: nonempty.optional(),
   testTimeoutSeconds: z.int().positive().optional(),
   buildTimeoutSeconds: z.int().positive().optional(),
+  /** Container memory for a project whose own build needs more than the default 4 GB. */
+  memoryGb: z.int().min(1).max(16).optional(),
   /** Use another Node major that the sandbox image provides in /opt/node<major>. */
   nodeMajor: z.int().positive().optional(),
   weeklyDownloads: z.int().nonnegative().optional(),

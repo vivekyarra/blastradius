@@ -14,6 +14,8 @@ export interface SandboxRequest {
   logPath: string;
   timeoutSeconds: number;
   volume?: string;
+  /** Container memory limit; 4 GB unless a project needs more. */
+  memoryGb?: number;
   /** Copy only these top-level entries into an already seeded volume. Omit to copy the full workspace. */
   syncPaths?: readonly string[];
 }
@@ -135,6 +137,8 @@ function volumeScript(command: string, workdir: string, syncPaths: SandboxReques
 const sandboxEnv = ['CI=true', 'COREPACK_ENABLE_DOWNLOAD_PROMPT=0', 'COREPACK_ENABLE_STRICT=0', 'npm_config_fetch_retries=5',
   'npm_config_fetch_retry_mintimeout=20000', 'npm_config_fetch_retry_maxtimeout=120000', 'npm_config_update_notifier=false',
   'npm_config_fund=false', 'npm_config_audit=false',
+  // New pnpm versions refuse a dependency's build script unless it is approved; older projects expect it to run.
+  'pnpm_config_dangerously_allow_all_builds=true', 'npm_config_dangerously_allow_all_builds=true',
   // Task runners key results on sources and lockfiles, so a swapped library looks unchanged. Never replay a result.
   'TURBO_FORCE=true', 'WIREIT_CACHE=none', 'NX_SKIP_NX_CACHE=true', 'NX_DAEMON=false'].flatMap((pair) => ['--env', pair]);
 
@@ -142,7 +146,7 @@ const sandboxEnv = ['CI=true', 'COREPACK_ENABLE_DOWNLOAD_PROMPT=0', 'COREPACK_EN
 // verify what they read from these stores against the lockfile. The volume carries no run label, so it is never pruned.
 const cacheVolume = 'blastradius-cache';
 const cacheEnv = ['npm_config_cache=/cache/npm', 'npm_config_store_dir=/cache/pnpm', 'pnpm_config_store_dir=/cache/pnpm', 'YARN_CACHE_FOLDER=/cache/yarn',
-  'YARN_GLOBAL_FOLDER=/cache/yarn-berry', 'BUN_INSTALL_CACHE_DIR=/cache/bun', 'COREPACK_HOME=/cache/corepack'].flatMap((pair) => ['--env', pair]);
+  'YARN_GLOBAL_FOLDER=/cache/yarn-berry', 'BUN_INSTALL_CACHE_DIR=/cache/bun', 'PLAYWRIGHT_BROWSERS_PATH=/cache/playwright', 'COREPACK_HOME=/cache/corepack'].flatMap((pair) => ['--env', pair]);
 
 // Put pnpm and yarn shims on PATH so lifecycle scripts like `pnpm run build` resolve inside installs and tests.
 const corepackShims = 'if command -v corepack >/dev/null; then mkdir -p /tmp/br-bin && corepack enable --install-directory /tmp/br-bin >/dev/null 2>&1 || true; fi; export PATH="/tmp/br-bin:$PATH"';
@@ -165,7 +169,7 @@ function dockerRunArgs(name: string, image: string, request: SandboxRequest, cpu
     // Named volumes start owned by root. Only bootstrap ownership as root, then sync and run as the host user.
     script = `chown -- ${user} /work /cache\nfind /cache -mindepth 1 -maxdepth 2 -user root -exec chown -R ${user} {} +\nexec setpriv --reuid ${uid} --regid ${gid} --clear-groups bash -ec ${shellQuote(script)}`;
   }
-  return ['run', '--rm', '--init', '--name', name, '--cpus', String(cpus), '--memory', '4g', '--pids-limit', '4096',
+  return ['run', '--rm', '--init', '--name', name, '--cpus', String(cpus), '--memory', `${request.memoryGb ?? 4}g`, '--pids-limit', '4096',
     ...ownership, ...sandboxEnv, '--security-opt', 'no-new-privileges', ...mounts, '--workdir', volume === undefined ? workdir : '/work', image,
     // The timeout inside the container also bounds orphaned work if the host process is killed.
     'timeout', '--signal=KILL', `${timeoutSeconds + 5}s`, 'bash', '-ec', script];
