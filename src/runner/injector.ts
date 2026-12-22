@@ -68,8 +68,11 @@ export async function injectPackage(root: string, target: string, tarball: strin
       if (item !== 'node_modules') await rm(join(copy, item), { recursive: true, force: true });
     }
     await execute(copy, 'tar', ['-xzf', tarball, '--strip-components=1', '--no-same-owner']);
+    const install = (freshness: string) => execute(copy, 'npm',
+      ['install', '--omit=dev', '--ignore-scripts', '--no-package-lock', freshness, '--no-audit', '--no-fund']);
     // The same few packages are installed at every swap; asking the registry about them again took longer than most test suites.
-    await execute(copy, 'npm', ['install', '--omit=dev', '--ignore-scripts', '--no-package-lock', '--prefer-offline', '--no-audit', '--no-fund']);
+    // A package published during the night is missing from the saved lists, so a failed install asks the registry once.
+    await install('--prefer-offline').catch(() => install('--prefer-online'));
   }
 }
 

@@ -134,6 +134,7 @@ These are all failures from real unattended runs, not hypotheticals.
 | The internet dropped for 90 minutes and 34 projects "failed" in 13 seconds | Waits for the connection, then repeats only the work it touched, three times at most. |
 | Turbo and wireit replayed the old version's cached pass, hiding a real break | Purges those caches at every swap, and never accepts a replayed result as a pass. |
 | SonarQube never received GitHub's event for a pull request | Asks again after four minutes and records that it did. |
+| A dependency published a new version at 2 AM, and the saved package list did not have it | Asks the registry for a fresh list and installs again. |
 | One slow test made a real break look flaky | A third run of the old version breaks the tie. |
 | Most projects' latest code needs a newer library than the version being tested | Tests every project as it was on release day. |
 

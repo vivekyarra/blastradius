@@ -92,6 +92,22 @@ test('injector swaps every nested and pnpm copy, without following external link
   await assert.rejects(injectPackage(workspace, 'absent', '/work/fixture.tgz'), /No installed copies/);
 });
 
+test('injector asks the registry again when the saved package lists are out of date', async (t) => {
+  const workspace = await realpath(await temp(t));
+  await mkdir(join(workspace, 'node_modules', 'lib'), { recursive: true });
+  const attempts: string[] = [];
+  const inject = (broken: string[]) => injectPackage(workspace, 'lib', 'fixture.tgz', async (_cwd, program, args) => {
+    if (program !== 'npm') return;
+    const freshness = args.find((arg) => arg.startsWith('--prefer-')) ?? '';
+    attempts.push(freshness);
+    if (broken.includes(freshness)) throw new Error('npm error code ETARGET');
+  });
+  await inject(['--prefer-offline']);
+  assert.deepEqual(attempts, ['--prefer-offline', '--prefer-online']);
+  await assert.rejects(inject(['--prefer-offline', '--prefer-online']), /ETARGET/);
+  assert.equal(attempts.length, 4, 'the registry is asked once, not forever');
+});
+
 test('injector refuses to swap an installed copy that moved after discovery', async (t) => {
   const workspace = await realpath(await temp(t));
   const first = join(workspace, 'a', 'node_modules', 'lib');
