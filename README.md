@@ -25,7 +25,7 @@ node dist/src/cli.js log night-2026-12-22e-target-1      # every step of the nig
 npm test                                                 # includes a hard kill and resume
 ```
 
-To run a night on your own library, go to [Setup](#setup).
+The rebuilt reports match the saved ones byte for byte: `git status` stays clean. To run a night on your own library, go to [Setup](#setup).
 
 ## One wrong letter
 

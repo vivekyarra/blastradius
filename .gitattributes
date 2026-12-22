@@ -1,0 +1,3 @@
+# The same bytes on every system, so a rebuilt report can be compared with the saved one.
+* text=auto eol=lf
+*.png binary
