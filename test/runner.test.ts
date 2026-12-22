@@ -69,7 +69,7 @@ test('injector swaps every nested and pnpm copy, without following external link
       await assert.rejects(readFile(join(path, 'stale.js')), { code: 'ENOENT' });
       await writeFile(join(path, 'package.json'), '{}');
     } else {
-      assert.deepEqual(args, ['install', '--omit=dev', '--ignore-scripts', '--no-package-lock']);
+      assert.deepEqual(args, ['install', '--omit=dev', '--ignore-scripts', '--no-package-lock', '--prefer-offline', '--no-audit', '--no-fund']);
       assert.equal(await readFile(join(path, 'package.json'), 'utf8'), '{}');
       actual.push(path);
     }
