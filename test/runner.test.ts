@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict';
+import childProcess, { spawnSync } from 'node:child_process';
+import { EventEmitter } from 'node:events';
 import { writeSync } from 'node:fs';
-import { chmod, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import filesystem, { chmod, mkdir, mkdtemp, readFile, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test, type TestContext } from 'node:test';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { git } from '../src/library/git.js';
 import { libraryPacker } from '../src/library/packer.js';
-import { BUILD_FAILED_EXIT, classifyVerdict, installCommand, networkSuspect, replayedFromCache, retestDependent, runDependent, testCommandFor, type Verdict } from '../src/runner/dependent.js';
+import { BUILD_FAILED_EXIT, NOT_A_DEPENDENT_EXIT, classifyVerdict, installCommand, networkSuspect, replayedFromCache, retestDependent, runDependent, testCommandFor, type Verdict } from '../src/runner/dependent.js';
 import { createDockerCommand, dockerSandbox, pruneRunVolumes, resolveDockerExecutable, type SandboxResult } from '../src/runner/docker.js';
 import { findInstalledCopies, injectPackage } from '../src/runner/injector.js';
 import { readRunLog, RunLog } from '../src/state/run-log.js';
@@ -48,13 +51,17 @@ test('injector swaps every nested and pnpm copy, without following external link
   const store = join(workspace, 'node_modules', '.pnpm', 'lib@1.0.0', 'node_modules', '@scope', 'lib');
   const original = join(workspace, 'node_modules', 'one', 'node_modules', '@scope', 'lib');
   const nested = join(original, 'node_modules', '@scope', 'lib');
+  const sibling = join(workspace, 'node_modules', 'two', 'node_modules', '@scope', 'lib');
   const alias = join(workspace, 'node_modules', '@scope', 'lib');
   const external = join(root, 'outside');
-  const expected = [nested, original, store];
-  for (const copy of [...expected, external]) {
+  const gitCopy = join(workspace, '.git', 'node_modules', '@scope', 'lib');
+  const managerFile = join(original, 'node_modules', '.manager-owned');
+  const expected = [nested, original, sibling, store];
+  for (const copy of [...expected, external, gitCopy]) {
     await mkdir(copy, { recursive: true });
     await writeFile(join(copy, 'stale.js'), 'stale');
   }
+  await writeFile(managerFile, 'keep until npm reconciles');
   // Windows test environments do not always grant permission to create reparse points.
   if (process.platform !== 'win32') {
     await mkdir(join(alias, '..'), { recursive: true });
@@ -68,6 +75,7 @@ test('injector swaps every nested and pnpm copy, without following external link
     if (program === 'tar') {
       assert.deepEqual(args, ['-xzf', '/work/fixture.tgz', '--strip-components=1', '--no-same-owner']);
       await assert.rejects(readFile(join(path, 'stale.js')), { code: 'ENOENT' });
+      if (path === original) assert.equal(await readFile(managerFile, 'utf8'), 'keep until npm reconciles');
       await writeFile(join(path, 'package.json'), '{}');
     } else {
       assert.deepEqual(args, ['install', '--omit=dev', '--ignore-scripts', '--no-package-lock', '--prefer-offline', '--no-audit', '--no-fund']);
@@ -76,9 +84,81 @@ test('injector swaps every nested and pnpm copy, without following external link
     }
   });
   assert.deepEqual(new Set(actual), new Set(expected));
-  assert.equal(actual.length, 3);
+  assert.equal(actual.length, expected.length);
+  assert.ok(actual.indexOf(nested) < actual.indexOf(original), 'nested copy is swapped before its parent');
+  assert.ok(actual.indexOf(original) < actual.indexOf(sibling), 'equal-length paths are swapped in lexical order');
   assert.equal(await readFile(join(external, 'stale.js'), 'utf8'), 'stale');
+  assert.equal(await readFile(join(gitCopy, 'stale.js'), 'utf8'), 'stale');
   await assert.rejects(injectPackage(workspace, 'absent', '/work/fixture.tgz'), /No installed copies/);
+});
+
+test('injector refuses to swap an installed copy that moved after discovery', async (t) => {
+  const workspace = await realpath(await temp(t));
+  const first = join(workspace, 'a', 'node_modules', 'lib');
+  const second = join(workspace, 'b', 'node_modules', 'lib');
+  const moved = join(workspace, 'moved-lib');
+  for (const copy of [first, second]) await mkdir(copy, { recursive: true });
+  await writeFile(join(second, 'original.txt'), 'preserve me');
+  const resolvePath = realpath;
+  let redirected = false;
+  // Model a replaced path without requiring permission to create a symlink or junction.
+  const resolveMock = t.mock.method(filesystem, 'realpath', (path: string) => resolvePath(redirected && path === second ? moved : path));
+  syncBuiltinESMExports();
+  t.after(() => { resolveMock.mock.restore(); syncBuiltinESMExports(); });
+
+  await assert.rejects(injectPackage(workspace, 'lib', 'fixture.tgz', async (cwd, program) => {
+    assert.equal(cwd, first);
+    if (program === 'npm') {
+      await rename(second, moved);
+      redirected = true;
+    }
+  }), { message: `Installed package moved: ${second}` });
+  assert.equal(await readFile(join(moved, 'original.txt'), 'utf8'), 'preserve me');
+});
+
+test('injector default command waits for successful children and propagates process failures', async (t) => {
+  const workspace = await temp(t);
+  const copy = join(await realpath(workspace), 'node_modules', 'lib');
+  await mkdir(copy, { recursive: true });
+  const launchError = Object.assign(new Error('could not launch fixture command'), { code: 'ENOENT' });
+  let outcome: [event: 'close', exit: number] | [event: 'error', error: Error] = ['close', 0];
+  const programs: string[] = [];
+  const spawn = t.mock.method(childProcess, 'spawn', (program: string, _args: string[], options: childProcess.SpawnOptions) => {
+    programs.push(program);
+    assert.equal(options.cwd, copy);
+    assert.equal(options.stdio, 'inherit');
+    assert.equal(options.env?.npm_config_workspaces, 'false');
+    const child = new EventEmitter();
+    const [event, value] = outcome;
+    queueMicrotask(() => child.emit(event, value));
+    return child;
+  });
+  syncBuiltinESMExports();
+  t.after(() => { spawn.mock.restore(); syncBuiltinESMExports(); });
+
+  await injectPackage(workspace, 'lib', 'fixture.tgz');
+  assert.deepEqual(programs.splice(0), ['tar', 'npm']);
+  outcome = ['close', 2];
+  await assert.rejects(injectPackage(workspace, 'lib', 'fixture.tgz'), { message: `tar failed (2) in ${copy}` });
+  assert.deepEqual(programs.splice(0), ['tar']);
+  outcome = ['error', launchError];
+  await assert.rejects(injectPackage(workspace, 'lib', 'fixture.tgz'), (error) => error === launchError);
+  assert.deepEqual(programs, ['tar']);
+});
+
+test('injector CLI distinguishes missing installed copies from usage and filesystem errors', async (t) => {
+  const workspace = await temp(t);
+  const cli = fileURLToPath(new URL('../src/runner/injector.js', import.meta.url));
+  const run = (...args: string[]) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
+  const missingArguments = run(workspace, 'lib');
+  assert.equal(missingArguments.status, 1);
+  assert.match(missingArguments.stderr, /Expected checkout, package name and tarball/);
+  const notADependent = run(workspace, 'lib', 'fixture.tgz');
+  assert.equal(notADependent.status, NOT_A_DEPENDENT_EXIT);
+  assert.equal(notADependent.stderr.trim(), 'No installed copies of lib in the dependent');
+  const filesystemError = run(join(workspace, 'missing-checkout'), 'lib', 'fixture.tgz');
+  assert.equal(filesystemError.status, 1);
+  assert.match(filesystemError.stderr, /ENOENT.*missing-checkout/);
 });
 
 test('Docker resolution prefers standard installations and ignores relative PATH entries', () => {
