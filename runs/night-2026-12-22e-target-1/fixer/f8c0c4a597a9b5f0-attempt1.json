@@ -1,0 +1,13 @@
+{
+  "session_id": "sess_b9fe93825242e877",
+  "outcome": "completed",
+  "exit_classification": "success",
+  "usage": {
+    "turn.input_tokens": 501513,
+    "turn.output_tokens": 2831,
+    "turn.cached_input_tokens": 422573,
+    "session.input_tokens": 507651,
+    "session.output_tokens": 2836,
+    "session.cached_input_tokens": 422573
+  }
+}

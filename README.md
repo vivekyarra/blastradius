@@ -33,8 +33,23 @@ BlastRadius was pointed at that release with every dependent checked out **as it
 - **Both fixes were right on Tirion's first attempt.** Each passed the library's tests, the broken projects and the SonarQube gate, and all 33 compatible projects still passed: 71 of 71 checks.
 - **It clears good releases too.** Upstream fixed the typo in 5.7.1, and on 5.7.2 all five projects came out compatible.
 
-Of 53 projects that used the library, 47 gave a clear answer: 5 broken, 33 compatible, and 9 whose own suites already had failures but gained no new one. The other 6 are listed in the [morning report](runs/) with the reason.
-<!-- RUNTIME -->
+Of 53 projects that used the library, 47 gave a clear answer: 5 broken, 33 compatible, and 9 whose own suites already had failures but gained no new one. The other 6 are listed in the [morning report](runs/night-2026-12-22e-target-1/morning-report.md) with the reason.
+
+## Six hours, nobody at the keyboard
+
+On 22 December 2026 the crew worked from **15:39:41 to past 21:40:52 IST: more than six hours in a row, with 0 restarts, 0 failed steps and 0 lost connections.** The longest gap between two log entries is five minutes, the heartbeat interval.
+
+| Comparison | Projects as of | Result | Evidence |
+| --- | --- | --- | --- |
+| 5.6.0 → 5.7.0 | 5.7.0's release day | **5 of 47 broken**, both fixes proven | [report](runs/night-2026-12-22e-target-1/morning-report.md), [log](runs/night-2026-12-22e-target-1/log.jsonl) |
+| 5.6.0 → 5.7.2 | 5.7.2's release day | 0 of 45 broken | [report](runs/night-2026-12-22e-target-2/morning-report.md), [log](runs/night-2026-12-22e-target-2/log.jsonl) |
+| 5.12.1 → `master` | today | 0 of 50 broken | [report](runs/night-2026-12-22e-target-3/morning-report.md), [log](runs/night-2026-12-22e-target-3/log.jsonl) |
+| 5.8.0 → 5.9.0 | 5.9.0's release day | started by itself 10 seconds later | [log](runs/night-2026-12-22f-target-1/log.jsonl) |
+
+The third comparison is a **false-alarm check**: `master` was two commits ahead of 5.12.1, and neither changed the library's code. One project, `@camunda8/sdk`, failed twice in a row on identical code, then passed. BlastRadius called it flaky, not broken.
+
+The first three comparisons are one run, `night-2026-12-22e`, which finished after 5 h 26 min. The fourth belongs to a second run that was queued in advance. While they ran, a small script outside BlastRadius cleared Docker's file cache when the 16 GB laptop ran short of memory, and leftover files from finished comparisons were deleted by hand. Neither touched the running work or its results.
+
 
 ## The crew
 

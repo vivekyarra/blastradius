@@ -1,0 +1,1 @@
+{"npmName":"@jellybrick/dbus-next","commit":"458df7a99328e4029b8abbd334abe237d940c5f2","baseline":[],"candidate":[],"verdict":"not-a-dependent","weeklyDownloads":57469,"error":"inject-baseline-1: fail\nNo installed copies of fast-xml-parser in the dependent"}

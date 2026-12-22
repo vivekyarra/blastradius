@@ -1,0 +1,1 @@
+{"npmName":"@dangahagan/weather-mcp","commit":"ff4ec6e4aa17d2f512bb485c95c7fffb7579acb9","baseline":[],"candidate":[],"verdict":"not-a-dependent","weeklyDownloads":16857,"error":"inject-baseline-1: fail\nNo installed copies of fast-xml-parser in the dependent"}
