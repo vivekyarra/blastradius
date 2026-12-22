@@ -178,7 +178,7 @@ test('Docker creates labelled volumes, syncs before changing directory and remov
   const user = dockerUser() ?? '1000:1000';
   // The shims run as the unprivileged user, inside setpriv, so their PATH reaches the dependent's commands.
   const script = `${shims}\ncp -a /host/. /work/\ncd -- '/work/packages/pkg'\nnpm test`;
-  const expected = user ? `chown -- ${user} /work /cache\nexec setpriv --reuid ${process.getuid?.() ?? 1000} --regid ${process.getgid?.() ?? 1000} --clear-groups bash -ec '${script.replaceAll("'", "'\\''")}'` : script;
+  const expected = user ? `chown -- ${user} /work /cache\nfind /cache -mindepth 1 -maxdepth 2 -user root -exec chown -R ${user} {} +\nexec setpriv --reuid ${process.getuid?.() ?? 1000} --regid ${process.getgid?.() ?? 1000} --clear-groups bash -ec '${script.replaceAll("'", "'\\''")}'` : script;
   assert.deepEqual(run, [
     'run', '--rm', '--init', '--name', name, '--cpus', '2', '--memory', '4g', '--pids-limit', '4096',
     ...(user ? ['--user', '0:0', '--env', 'HOME=/tmp'] : []), ...sandboxEnv, '--security-opt', 'no-new-privileges',
@@ -448,6 +448,7 @@ test('dependent setup failures get verdicts that name the dependent, and only ma
     ['setup fails', okGit, { setup: fail(2, ['tsc: error']) }, 'install-failed'],
     ['registry reset', okGit, { install: fail(1, ['npm error code ECONNRESET', 'npm error network aborted']) }, 'infra-error'],
     ['out of memory', okGit, { install: fail(1, ["cp: error reading '/host/./src/util.js': Cannot allocate memory"]) }, 'infra-error'],
+    ['unreadable cache', okGit, { install: fail(1, ['npm error code EACCES', 'npm error path /cache/npm/_cacache/tmp']) }, 'infra-error'],
     ['slow install', okGit, { install: { status: 'timeout', exitCode: null, durationMs: 1, logTail: [] } }, 'timeout'],
     ['not installed', okGit, { 'inject-baseline-1': fail(78, ['No installed copies of fast-xml-parser in the dependent']) }, 'not-a-dependent'],
     ['inject crash', okGit, { 'inject-baseline-1': fail(1, ['tar: Unexpected EOF']) }, 'infra-error'],

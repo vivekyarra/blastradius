@@ -163,7 +163,7 @@ function dockerRunArgs(name: string, image: string, request: SandboxRequest, cpu
   let script = `${corepackShims}\n${volume === undefined ? command : volumeScript(command, workdir, syncPaths)}`;
   if (volume !== undefined && user !== undefined) {
     // Named volumes start owned by root. Only bootstrap ownership as root, then sync and run as the host user.
-    script = `chown -- ${user} /work /cache\nexec setpriv --reuid ${uid} --regid ${gid} --clear-groups bash -ec ${shellQuote(script)}`;
+    script = `chown -- ${user} /work /cache\nfind /cache -mindepth 1 -maxdepth 2 -user root -exec chown -R ${user} {} +\nexec setpriv --reuid ${uid} --regid ${gid} --clear-groups bash -ec ${shellQuote(script)}`;
   }
   return ['run', '--rm', '--init', '--name', name, '--cpus', String(cpus), '--memory', '4g', '--pids-limit', '4096',
     ...ownership, ...sandboxEnv, '--security-opt', 'no-new-privileges', ...mounts, '--workdir', volume === undefined ? workdir : '/work', image,

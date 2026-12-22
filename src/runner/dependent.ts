@@ -27,7 +27,7 @@ export class DependentSetupError extends Error {
 export const NOT_A_DEPENDENT_EXIT = 78;
 const transientNetwork = /\b(?:ECONNRESET|ETIMEDOUT|EAI_AGAIN|ECONNREFUSED|ENETUNREACH|EPIPE|ENOTFOUND|socket hang up|network aborted)\b|\b(?:502|503|504) (?:Bad Gateway|Service Unavailable|Gateway Time-?out)\b/i;
 /** The host ran out of something; retrying can succeed and the dependent is not at fault. */
-const machineFault = /Cannot allocate memory|No space left on device|\bENOMEM\b|\bENOSPC\b|Resource temporarily unavailable/i;
+const machineFault = /Cannot allocate memory|No space left on device|\bENOMEM\b|\bENOSPC\b|Resource temporarily unavailable|\bEACCES\b[\s\S]*\/cache\//i;
 const unreachableRepo = /could not read Username|Repository not found|Authentication failed|terminal prompts disabled|returned error: 40[134]/i;
 const uncheckoutable = /Filename too long|unable to create file|cannot create directory|invalid path|Invalid argument/i;
 
