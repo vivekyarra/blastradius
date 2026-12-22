@@ -1,27 +1,79 @@
 # BlastRadius
 
-Before cutting a release, a library maintainer can run their own tests but still not know which downstream projects will break. BlastRadius runs the same pinned dependent checkouts against a baseline and a candidate. [Rust Crater](https://github.com/rust-lang/crater), [Node.js CITGM](https://github.com/nodejs/citgm), and DownstreamCI established this kind of downstream testing. BlastRadius adds a repair loop: classify the break, bisect it, ask Tirion to fix it, check the fix with SonarQube Cloud, and re-run downstream tests before asking a human to review the patch.
+**Your tests pass. Whose don't?**
+
+BlastRadius tells a library maintainer which real projects a release will break, *before* it ships, and has a proven fix waiting by morning. It installs the candidate into the projects that depend on it, runs *their* tests, finds the commit to blame, has [Tirion](https://www.sonarsource.com/) write a fix, and only opens a pull request once the broken projects pass again.
+
+## One wrong letter
+
+On 17 April 2026, `fast-xml-parser` 5.7.0 shipped with this in its type declarations:
+
+```diff
+- declare class XMLBuilder {
++ devlare class XMLBuilder {
+```
+
+The library's own tests passed. Projects that compile against it could no longer build. The same commit, [`869ec8b3`](https://github.com/NaturalIntelligence/fast-xml-parser/commit/869ec8b3588304a3a6aa9f22e38445e06d4547c8), also stopped `@aws-sdk/xml-builder` from parsing responses, because it rejected the `#xD` and `#10` entities the AWS SDK registers.
+
+BlastRadius was pointed at that release with every dependent checked out **as it was on release day**. Nobody told it what to look for.
+
+<!-- RESULTS -->
 
 ## The crew
 
-| Role | What it does and hands off |
+```mermaid
+flowchart LR
+  S[Scout<br/>finds dependents] --> R[Runner<br/>tests old vs new]
+  R --> J[Judge<br/>whose fault?]
+  J --> B[Bisector<br/>which commit?]
+  B --> F[Fixer<br/>Tirion writes the patch]
+  F --> L{Library's<br/>own tests}
+  L -- fail --> F
+  L -- pass --> P{Broken projects<br/>pass again?}
+  P -- no --> F
+  P -- yes --> Q{SonarQube<br/>quality gate}
+  Q -- issues --> F
+  Q -- pass --> V[Verify<br/>nothing else broke]
+  V --> H[Herald<br/>morning report]
+  H --> M((Human<br/>merges))
+```
+
+| Role | What it does |
 | --- | --- |
-| Scout | `scout` finds npm dependents with GitHub repos, real test scripts, and ranges that include the baseline major. At run time Scout enqueues the configured dependents and records skips and available weekly download counts. |
-| Runner | Packs the pinned library commits and runs both variants (plus flake checks where needed) in Docker. Saves results, pinned dependent commits, and test logs. |
-| Judge | Groups new failures and records a blame category and short explanation from the saved test evidence. |
-| Bisector | Probes first-parent history for library regressions using a failing dependent. Records the culprit or why it could not establish one. |
-| Fixer (Tirion) | Tries up to three compatibility repairs with a regression test. BlastRadius can publish a tested patch to the configured fork as a PR; it does not merge it. |
-| Gatekeeper (SonarQube Cloud) | Checks for fresh PR analysis on the pushed SHA and sends new issues back to the Fixer. Verify then retests both the affected dependents and previously compatible ones. A fix is only proven with green library/downstream tests and a passing gate. |
-| Herald | Turns saved evidence into a short terminal report and Markdown and HTML morning reports, including PRs awaiting human review and things the run could not verify. |
+| **Scout** | Finds npm dependents with real test scripts, and pins each one to the commit it had when the candidate shipped. |
+| **Runner** | Installs each project in Docker and runs its tests on the old and the new version. A break must pass on the old version and fail on the new one every time, across repeat runs. |
+| **Judge** | An Omega agent groups the failures by cause and decides whether the library, the project, or the environment is to blame. |
+| **Bisector** | Walks the library's history with a broken project as the test, until one commit is left. |
+| **Fixer** | Tirion, running headless, gets the failure, the culprit's diff, and the code that shows how the broken projects really use the library. It has up to five attempts. |
+| **Gatekeeper** | Runs the library's tests, then the broken projects, then the SonarQube quality gate. Any failure goes back to Tirion with the evidence. |
+| **Herald** | Writes a morning report from saved evidence only, including what went wrong. |
 
-## Backtest: fast-xml-parser 5.7.0
+Built on [Omega](https://docs.futureagi.com/docs/omega) for the workflow, checkpoints and agents, Tirion for the repairs, and SonarQube Cloud for the gate.
 
-The checked-in comparison is `v5.6.0` → `v5.7.0` against a pinned `@aws-sdk/xml-builder` checkout. This was a **minor** release, but it broke the SDK's `addEntity("#xD")` usage. See fast-xml-parser issues [#822](https://github.com/NaturalIntelligence/fast-xml-parser/issues/822), [#823](https://github.com/NaturalIntelligence/fast-xml-parser/issues/823), and [#824](https://github.com/NaturalIntelligence/fast-xml-parser/issues/824). The backtest asks what the maintainer could have learned before shipping. The reports describe what the run actually observed; the fixture configuration is not evidence of a completed run or approved fix.
+## Why passing tests is not enough
+
+An earlier night produced a patch that looked finished. It passed the library's tests and the SonarQube gate, but it only handled `#xD`, the first error in the log. The AWS SDK then failed on `#10`.
+
+That is why the broken projects now sit *inside* the repair loop. A patch that does not fix them never becomes a pull request, and Tirion gets the exact failure back. On the next try it handled both entities.
+
+## Built to be left alone
+
+These are all failures from real unattended runs, not hypotheticals.
+
+| What happened | What BlastRadius does now |
+| --- | --- |
+| The PC was killed, and later rebooted, mid-run | Resumes from the last checkpoint. Finished jobs are kept, and interrupted ones run again. |
+| The internet dropped for 90 minutes and 34 projects "failed" in 13 seconds | Waits for the connection, then repeats only the work it touched, three times at most. |
+| Turbo and wireit replayed the old version's cached pass, hiding a real break | Purges those caches at every swap, and never accepts a replayed result as a pass. |
+| SonarQube never received GitHub's event for a pull request | Asks again after four minutes and records that it did. |
+| One slow test made a real break look flaky | A third run of the old version breaks the tie. |
+| Most projects' latest code needs a newer library than the version being tested | Tests every project as it was on release day. |
 
 ## Setup
 
 - Node.js **22.18+**, Git, and a running Docker daemon. The runner needs network access for checkouts and package installs. For a custom Docker installation, set `BLASTRADIUS_DOCKER` to the absolute executable path.
 - Run `npm ci`, `npm run build`, and optionally `npm link` to install the `blastradius` command locally. Without linking, use `node dist/src/cli.js` in place of `blastradius`.
+- Build the sandbox image: `docker build -t blastradius-runner:2 -f docker/runner.Dockerfile docker`. It adds Node 24, bun, Ruby, zip and browser libraries to the Node 22 image.
 - Run `omega login` for model calls. For repair runs, install Tirion, sign it in, and authenticate `gh` with access to the configured **library fork**. Configure `target.forkRepoUrl` and `sonar.libraryProjectKey` for a fork with PR analysis enabled.
 - Copy `.env.example` to `.env` and set `SONAR_TOKEN`. Load it with `node --env-file=.env dist/src/cli.js night ...`, or export it in the shell before using the linked command. Do not put tokens in `blastradius.config.json`. Without a usable SonarQube credential/analysis, a fix cannot be marked proven.
 
@@ -41,19 +93,22 @@ blastradius report backtest
 
 For several comparisons, replace `target` with a `targets` array of full target objects (`npmName`, `repoUrl`, `baselineRef`, `candidateRef`, and optional `forkRepoUrl`). For example, put the backtest first and then the latest published **tag** versus the default branch (`HEAD` or an explicit branch). The tag is configured, not auto-discovered. The targets share the configured dependent list and runner settings. `night` saves the comparison plan and uses `<runId>-target-1`, `<runId>-target-2`, etc. Use the night ID to inspect all comparisons, or a sub-run ID for just one. A failed comparison stays resumable; later comparisons can still run. A completed one is skipped.
 
-## Crash safety and the pull-the-plug test
+## Crash safety
 
-Omega checkpoints the current phase. Phase outputs are written atomically before the workflow advances. The durable matrix queue uses stable job keys, reclaims interrupted leases, and rebuilds missing result files from acknowledged jobs. Judge findings, bisection probes, repair attempts, and verification checks have their own checkpoints. `night` appends a five-minute heartbeat with queue counts while a comparison is active. When Node receives SIGINT or SIGTERM, it writes `run.interrupted` before exiting; a hard kill can leave no interruption event.
-
-Try `night --run-id pull-the-plug`, watch `log pull-the-plug --follow`, stop the night during the matrix after at least one result is saved, and invoke `night` again with the same ID. Look for `run.resumed`, the retained queue counts, and no rerun of acknowledged jobs. `test/pipeline.test.ts` performs a hard-kill version of this check without Docker. Keep both `paths.stateDir` and `paths.runsDir`. Use only one writer per run; stop the original process before resuming. Work that had not durably finished can replay. `blastradius cleanup <runId>` prunes unused Docker volumes; wait until you no longer need the retained installs for retests.
+Every phase, job, judge finding, bisection probe, repair attempt and verification is checkpointed, and `night` writes a heartbeat with queue counts every five minutes. To try it, start `night --run-id pull-the-plug`, kill the process once a result is saved, and run the same command again. The log shows `run.resumed` with the finished jobs retained. `test/pipeline.test.ts` does the same with a hard kill and no Docker. Keep both `paths.stateDir` and `paths.runsDir`, and run only one writer per run ID.
 
 ## Safety and limitations
 
 - Third-party dependency installation, builds, and test commands run in Docker. Git operations and Tirion run on the host; review the workspace, configured commands, and credential scope before starting. Docker is not a security boundary for arbitrary hostile workloads.
 - BlastRadius never merges a fix. Review the PR, gate, and re-proof evidence yourself. The approval list is the run's recorded state, not a live query of GitHub.
 - Tokens are supplied by the environment or tool sign-in, not committed to run artifacts. Check logs before sharing them: third-party commands can print arbitrary data.
-- Results cover the configured test suites and refs, not every user or usage pattern. Already-broken, flaky, and infrastructure-failed dependents are excluded from the conclusive comparison. Weekly download counts are package downloads, not distinct users; missing counts are not estimated. Incomplete work can leave gaps in the recorded counters.
+- Results cover the configured test suites and refs, not every user or usage pattern. Dependents that already fail, are flaky, time out, or hit a machine fault are excluded from the comparison and listed with the reason. Some configured dependents run only the tests around the code that uses the library, because their full suites need cloud accounts, browsers, or live servers; `night.config.json` shows every such command. Weekly download counts are package downloads, not distinct users; missing counts are not estimated. Incomplete work can leave gaps in the recorded counters.
 - Bisection assumes a pass-to-fail transition on first-parent history. The Judge can be wrong, a gate can be unavailable, and a repair can fail to re-prove. An incomplete comparison is not evidence that a release is safe.
 - GitHub Actions runs `npm run check` on Node 22.18 and 24. The Node 24 job sends `coverage/lcov.info` to SonarQube Cloud when the repository has `SONAR_TOKEN`. Turn off SonarQube Cloud automatic analysis for this project when enabling CI analysis; automatic analysis cannot import LCOV. The default test suite does not need Docker. Set `BLASTRADIUS_DOCKER_TESTS=1` to opt into the Docker integration test.
+
+
+## Related work
+
+[Rust Crater](https://github.com/rust-lang/crater), [Node.js CITGM](https://github.com/nodejs/citgm) and DownstreamCI established testing a release against its dependents. BlastRadius adds the rest of the night: blame, bisection, a repair loop that has to satisfy the broken projects, and a report a maintainer can act on.
 
 [MIT](LICENSE)
