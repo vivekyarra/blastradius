@@ -11,10 +11,12 @@ export function testSummary(log: string): Summary {
   const lines = stripColours(log).split(/\r?\n/).map((line) => line.trim());
   const text = lines.join('\n');
   const last = (pattern: RegExp) => { const found = [...text.matchAll(pattern)].at(-1)?.[1]; return found === undefined ? undefined : Number(found); };
-  const sum = (pattern: RegExp) => [...text.matchAll(pattern)].reduce((total, [, count]) => total + Number(count), 0);
+  const totals = lines.filter((line) => /^Tests:?\s/.test(line));
+  const total = (word: string) => totals.map((line) => line.split(/[\s,|]+/)).map((words) => Number(words[words.indexOf(word) - 1])).filter(Number.isInteger).at(-1);
+  const sum = (pattern: RegExp) => [...text.matchAll(pattern)].reduce((all, [, count]) => all + Number(count), 0);
   return {
-    passed: last(/^Tests:?\s.*?(\d+) passed/gm) ?? last(/^(\d+) passing/gm) ?? sum(/^# pass (\d+)/gm),
-    failed: last(/^Tests:?\s.*?(\d+) failed/gm) ?? last(/^(\d+) failing/gm) ?? sum(/^# fail (\d+)/gm),
+    passed: total('passed') ?? last(/^(\d+) passing/gm) ?? sum(/^# pass (\d+)/gm),
+    failed: total('failed') ?? last(/^(\d+) failing/gm) ?? sum(/^# fail (\d+)/gm),
     names: new Set(lines.filter((line) => failedTest.test(line)).map(testName).filter(Boolean)),
   };
 }

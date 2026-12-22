@@ -35,7 +35,7 @@ BlastRadius was pointed at that release with every dependent checked out **as it
 
 Of 53 projects that used the library, 47 gave a clear answer: 5 broken, 33 compatible, and 9 whose own suites already had failures but gained no new one. The other 6 are listed in the [morning report](runs/night-2026-12-22e-target-1/morning-report.md) with the reason.
 
-## Six hours, nobody at the keyboard
+## Six hours, unattended
 
 On 22 December 2026 the crew worked from **15:39:41 to past 21:40:52 IST: more than six hours in a row, with 0 restarts, 0 failed steps and 0 lost connections.** The longest gap between two log entries is five minutes, the heartbeat interval.
 
@@ -127,7 +127,7 @@ For several comparisons, replace `target` with a `targets` array of full target 
 
 ## Crash safety
 
-Every phase, job, judge finding, bisection probe, repair attempt and verification is checkpointed, and `night` writes a heartbeat with queue counts every five minutes. To try it, start `night --run-id pull-the-plug`, kill the process once a result is saved, and run the same command again. The log shows `run.resumed` with the finished jobs retained. `test/pipeline.test.ts` does the same with a hard kill and no Docker. Keep both `paths.stateDir` and `paths.runsDir`, and run only one writer per run ID.
+Every phase, job, judge finding, bisection probe, repair attempt and verification is checkpointed, and `night` writes a heartbeat with queue counts every five minutes. To try it, start `night --run-id pull-the-plug`, kill the process once a result is saved, and run the same command again. [This log](runs/kill-and-resume/log.jsonl) is from the run killed in the demo: two finished projects were kept. It shows `run.resumed` with the finished jobs retained. `test/pipeline.test.ts` does the same with a hard kill and no Docker. Keep both `paths.stateDir` and `paths.runsDir`, and run only one writer per run ID.
 
 ## Safety and limitations
 

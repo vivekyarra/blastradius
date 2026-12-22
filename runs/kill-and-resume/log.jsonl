@@ -1,0 +1,36 @@
+{"agent":"crew","phase":"run","event":"run.started","ts":"2026-12-22T16:19:49.428Z","runId":"plug-2-target-1","seq":1}
+{"agent":"scout","phase":"scout","event":"started","ts":"2026-12-22T16:19:49.462Z","runId":"plug-2-target-1","seq":2}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"openapi-sampler","detail":3274625,"ts":"2026-12-22T16:19:50.329Z","runId":"plug-2-target-1","seq":3}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"mailauth","detail":1694713,"ts":"2026-12-22T16:19:50.517Z","runId":"plug-2-target-1","seq":4}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"apigeelint","detail":14625,"ts":"2026-12-22T16:19:50.618Z","runId":"plug-2-target-1","seq":5}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@better-upload/server","detail":41708,"ts":"2026-12-22T16:19:50.739Z","runId":"plug-2-target-1","seq":6}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@aws-sdk/xml-builder","detail":153848708,"ts":"2026-12-22T16:19:50.928Z","runId":"plug-2-target-1","seq":7}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"minio","detail":1166653,"ts":"2026-12-22T16:19:51.021Z","runId":"plug-2-target-1","seq":8}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"commit-and-tag-version","detail":365453,"ts":"2026-12-22T16:19:51.116Z","runId":"plug-2-target-1","seq":9}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"webdav","detail":242217,"ts":"2026-12-22T16:19:51.196Z","runId":"plug-2-target-1","seq":10}
+{"agent":"scout","phase":"scout","event":"finished","ts":"2026-12-22T16:19:51.224Z","runId":"plug-2-target-1","seq":11}
+{"agent":"runner","phase":"matrix","event":"started","ts":"2026-12-22T16:19:51.238Z","runId":"plug-2-target-1","seq":12}
+{"agent":"runner","phase":"matrix","item":"openapi-sampler","event":"job.started","ts":"2026-12-22T16:19:57.788Z","runId":"plug-2-target-1","seq":13}
+{"agent":"runner","phase":"matrix","item":"mailauth","event":"job.started","ts":"2026-12-22T16:19:57.941Z","runId":"plug-2-target-1","seq":14}
+{"agent":"runner","phase":"matrix","item":"mailauth","event":"install.done","ts":"2026-12-22T16:20:37.583Z","runId":"plug-2-target-1","seq":15}
+{"agent":"runner","phase":"matrix","item":"openapi-sampler","event":"install.done","ts":"2026-12-22T16:20:57.811Z","runId":"plug-2-target-1","seq":16}
+{"agent":"runner","phase":"matrix","item":"mailauth","event":"baseline.pass","detail":"pass (21170ms)","ts":"2026-12-22T16:21:18.972Z","runId":"plug-2-target-1","seq":17}
+{"agent":"runner","phase":"matrix","item":"openapi-sampler","event":"baseline.pass","detail":"pass (20878ms)","ts":"2026-12-22T16:21:52.549Z","runId":"plug-2-target-1","seq":18}
+{"agent":"runner","phase":"matrix","item":"mailauth","event":"candidate.pass","detail":"pass (13853ms)","ts":"2026-12-22T16:22:02.483Z","runId":"plug-2-target-1","seq":19}
+{"agent":"runner","phase":"matrix","item":"mailauth","event":"verdict","detail":"compatible","ts":"2026-12-22T16:22:02.500Z","runId":"plug-2-target-1","seq":20}
+{"agent":"runner","phase":"matrix","item":"apigeelint","event":"job.started","ts":"2026-12-22T16:22:03.132Z","runId":"plug-2-target-1","seq":21}
+{"agent":"runner","phase":"matrix","item":"openapi-sampler","event":"candidate.pass","detail":"pass (24612ms)","ts":"2026-12-22T16:22:47.271Z","runId":"plug-2-target-1","seq":22}
+{"agent":"runner","phase":"matrix","item":"openapi-sampler","event":"verdict","detail":"compatible","ts":"2026-12-22T16:22:47.282Z","runId":"plug-2-target-1","seq":23}
+{"agent":"runner","phase":"matrix","item":"@better-upload/server","event":"job.started","ts":"2026-12-22T16:22:47.770Z","runId":"plug-2-target-1","seq":24}
+{"agent":"crew","phase":"run","event":"run.resumed","detail":"from phase matrix","ts":"2026-12-22T16:23:14.056Z","runId":"plug-2-target-1","seq":25}
+{"agent":"crew","phase":"run","event":"resume.queue","detail":{"queued":6,"leased":0,"done":2,"failed":0,"dead":0},"ts":"2026-12-22T16:23:14.073Z","runId":"plug-2-target-1","seq":26}
+{"agent":"runner","phase":"matrix","event":"started","ts":"2026-12-22T16:23:14.122Z","runId":"plug-2-target-1","seq":27}
+{"agent":"runner","phase":"matrix","item":"@better-upload/server","event":"job.started","ts":"2026-12-22T16:23:15.318Z","runId":"plug-2-target-1","seq":28}
+{"agent":"runner","phase":"matrix","item":"apigeelint","event":"job.started","ts":"2026-12-22T16:23:15.322Z","runId":"plug-2-target-1","seq":29}
+{"agent":"runner","phase":"matrix","item":"@better-upload/server","event":"install.done","ts":"2026-12-22T16:24:27.208Z","runId":"plug-2-target-1","seq":30}
+{"agent":"runner","phase":"matrix","item":"@better-upload/server","event":"baseline.pass","detail":"pass (20259ms)","ts":"2026-12-22T16:25:04.727Z","runId":"plug-2-target-1","seq":31}
+{"agent":"runner","phase":"matrix","item":"apigeelint","event":"install.done","ts":"2026-12-22T16:25:43.374Z","runId":"plug-2-target-1","seq":32}
+{"agent":"runner","phase":"matrix","item":"@better-upload/server","event":"candidate.pass","detail":"pass (29099ms)","ts":"2026-12-22T16:25:51.035Z","runId":"plug-2-target-1","seq":33}
+{"agent":"runner","phase":"matrix","item":"@better-upload/server","event":"verdict","detail":"compatible","ts":"2026-12-22T16:25:51.068Z","runId":"plug-2-target-1","seq":34}
+{"agent":"runner","phase":"matrix","item":"@aws-sdk/xml-builder","event":"job.started","ts":"2026-12-22T16:25:51.692Z","runId":"plug-2-target-1","seq":35}
+{"agent":"runner","phase":"matrix","item":"apigeelint","event":"baseline.pass","detail":"pass (12528ms)","ts":"2026-12-22T16:26:32.295Z","runId":"plug-2-target-1","seq":36}
