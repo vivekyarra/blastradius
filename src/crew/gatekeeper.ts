@@ -18,14 +18,18 @@ const pullRequests = z.object({ pullRequests: z.array(z.object({ key: z.string()
 export const emptyGate = (gate: GateResult['gate']): GateResult => ({ gate, conditions: [], issueCount: 0, issues: [] });
 
 export async function waitForGate({ token, project, pr, notBefore, fetch: request = fetch, now = Date.now, sleep = delay,
-  timeoutMs = 20 * 60_000, intervalMs = 30_000, deadline = now() + timeoutMs, headAnalyzed,
+  timeoutMs = 20 * 60_000, intervalMs = 30_000, deadline = now() + timeoutMs, headAnalyzed, nudge, nudgeAfterMs = 4 * 60_000,
 }: {
   token?: string | undefined; project: string; pr: number; notBefore?: number;
   fetch?: typeof fetch; now?: () => number; sleep?: (ms: number) => Promise<unknown>;
   timeoutMs?: number; intervalMs?: number; deadline?: number; headAnalyzed?: () => Promise<boolean>;
+  /** Ask for the analysis again, once. SonarQube sometimes never receives GitHub's first event for a pull request. */
+  nudge?: () => Promise<void>; nudgeAfterMs?: number;
 }): Promise<GateResult> {
   if (!token) return emptyGate('unverified');
   const pullRequest = String(pr);
+  const nudgeAt = now() + nudgeAfterMs;
+  let nudged = nudge === undefined;
   while (now() < deadline) {
     try {
       const fresh = notBefore === undefined || await freshAnalysis(notBefore);
@@ -38,6 +42,10 @@ export async function waitForGate({ token, project, pr, notBefore, fetch: reques
       }
     } catch {
       // Pending analysis and transient provider failures are never recorded as a pass.
+    }
+    if (!nudged && now() >= nudgeAt) {
+      nudged = true;
+      await nudge?.().catch(() => { /* the wait still ends at its deadline as unverified */ });
     }
     const remaining = deadline - now();
     if (remaining > 0) await sleep(Math.min(intervalMs, remaining));

@@ -155,7 +155,11 @@ export function tirionWorker({ context, cluster, culprit, candidate, branch }: F
   function gate(pr: { number: number }, sha: string, started: number) {
     // Sonar's analysisDate has second resolution; GitHub's check also pins the exact SHA.
     return checkGate({ project: config.sonar.libraryProjectKey ?? DEFAULT_LIBRARY_PROJECT, token: config.sonar.token, pr: pr.number,
-      notBefore: Math.floor(started / 1_000) * 1_000, deadline: started + 20 * 60_000, headAnalyzed: () => fork.headAnalyzed(sha) });
+      notBefore: Math.floor(started / 1_000) * 1_000, deadline: started + 20 * 60_000, headAnalyzed: () => fork.headAnalyzed(sha),
+      async nudge() {
+        log.append({ agent: 'gatekeeper', phase: 'fix', event: 'quality-gate.requested', detail: `#${pr.number}: no analysis yet; asked again` });
+        await fork.reopen(pr.number);
+      } });
   }
 }
 

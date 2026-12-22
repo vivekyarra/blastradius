@@ -92,3 +92,22 @@ test('GitHub fork uses an ephemeral credential, reuses its PR and looks for the 
   assert.equal(pushes, 2);
   assert.equal(await fork.headAnalyzed('commit'), true);
 });
+
+test('Gate asks for a missing analysis once, and a failed request does not end the wait', async () => {
+  for (const works of [true, false]) {
+    let now = 0;
+    let nudges = 0;
+    const result = await waitForGate({ project, pr: 5, token: 'fixture', timeoutMs: 100, intervalMs: 10, nudgeAfterMs: 30, notBefore: 1, now: () => now,
+      async sleep(ms) { now += ms; },
+      async nudge() { nudges++; if (!works) throw new Error('offline'); },
+      async fetch(input) {
+        const { pathname } = new URL(String(input));
+        if (pathname.endsWith('list')) return Response.json({ pullRequests: works && nudges ? [{ key: '5', analysisDate: new Date(1_000).toISOString() }] : [] });
+        if (pathname.endsWith('project_status')) return Response.json({ projectStatus: { status: 'OK', conditions: [] } });
+        return Response.json({ paging: { total: 0 }, issues: [] });
+      },
+    });
+    assert.equal(nudges, 1);
+    assert.equal(result.gate, works ? 'passed' : 'timeout');
+  }
+});

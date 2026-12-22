@@ -69,7 +69,7 @@ test('Tirion adapter reuses a worktree, snapshots staged source, and recovers th
       async publish(branch, commit, _title, body) {
         assert.equal(branch, job.branch); assert.notEqual(commit, sha); assert.match(body, /sess_fixture/); return pr;
       },
-      async headAnalyzed(commit) { assert.notEqual(commit, sha); return true; },
+      async headAnalyzed(commit) { assert.notEqual(commit, sha); return true; }, async reopen() { /* fixture */ },
     }),
     async gate(options) { assert.equal(options.pr, pr.number); assert.equal(await options.headAnalyzed?.(), true); return emptyGate('passed'); },
   });

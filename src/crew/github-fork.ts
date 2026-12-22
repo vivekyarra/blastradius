@@ -21,7 +21,13 @@ export function githubFork(url: string, cwd: string, execute = command) {
   if (!match) throw new Error('Expected a GitHub HTTPS fork URL');
   const slug: string = match;
   const gh = (...args: string[]) => execute('gh', args, cwd);
-  return { publish, headAnalyzed };
+  return { publish, headAnalyzed, reopen };
+
+  /** Close and reopen the pull request, which makes GitHub send its event again. */
+  async function reopen(number: number): Promise<void> {
+    await gh('pr', 'close', String(number), '--repo', slug);
+    await gh('pr', 'reopen', String(number), '--repo', slug);
+  }
 
   async function publish(branch: string, sha: string, title: string, body: string): Promise<PullRequest> {
     const token = await gh('auth', 'token', '--hostname', 'github.com');
