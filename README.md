@@ -2,7 +2,7 @@
 
 **Your tests pass. Whose don't?**
 
-BlastRadius tells a library maintainer which real projects a release will break, *before* it ships, and has a proven fix waiting by morning. It installs the candidate into the projects that depend on it, runs *their* tests, finds the commit to blame, has [Tirion](https://www.sonarsource.com/) write a fix, and only opens a pull request once the broken projects pass again.
+BlastRadius tells a library maintainer which real projects a release will break, *before* it ships, and has a proven fix waiting by morning. It installs the candidate into the projects that depend on it, runs *their* tests, finds the commit to blame, has Tirion, Sonar's coding agent, write a fix, and only opens a pull request once the broken projects pass again.
 
 ## One wrong letter
 
@@ -13,11 +13,28 @@ On 17 April 2026, `fast-xml-parser` 5.7.0 shipped with this in its type declarat
 + devlare class XMLBuilder {
 ```
 
-The library's own tests passed. Projects that compile against it could no longer build. The same commit, [`869ec8b3`](https://github.com/NaturalIntelligence/fast-xml-parser/commit/869ec8b3588304a3a6aa9f22e38445e06d4547c8), also stopped `@aws-sdk/xml-builder` from parsing responses, because it rejected the `#xD` and `#10` entities the AWS SDK registers.
+**The library's own suite passed: 311 specs, 0 failures.** Projects that compile against it could no longer build. The same commit, [`869ec8b3`](https://github.com/NaturalIntelligence/fast-xml-parser/commit/869ec8b3588304a3a6aa9f22e38445e06d4547c8), also stopped `@aws-sdk/xml-builder` from parsing responses, because it rejected the `#xD` and `#10` entities the AWS SDK registers.
 
 BlastRadius was pointed at that release with every dependent checked out **as it was on release day**. Nobody told it what to look for.
 
-<!-- RESULTS -->
+## What it found
+
+> **Shipping v5.7.0 would break 5 of 47 dependents (157,110,536 weekly downloads)**
+
+| Broken project | On 5.6.0 | On 5.7.0 | With Tirion's fix |
+| --- | --- | --- | --- |
+| `@aws-sdk/xml-builder` | passes | fails 3 of 3 | passes ([#8](https://github.com/vivekyarra/fast-xml-parser/pull/8)) |
+| `@salesforce/agents` | passes | does not build, 3 of 3 | passes ([#7](https://github.com/vivekyarra/fast-xml-parser/pull/7)) |
+| `@salesforce/packaging` | passes | does not build, 3 of 3 | passes ([#7](https://github.com/vivekyarra/fast-xml-parser/pull/7)) |
+| `@salesforce/source-deploy-retrieve` | passes | does not build, 3 of 3 | passes ([#7](https://github.com/vivekyarra/fast-xml-parser/pull/7)) |
+| `@salesforce/source-tracking` | passes | does not build, 3 of 3 | passes ([#7](https://github.com/vivekyarra/fast-xml-parser/pull/7)) |
+
+- **The Judge named the typo unprompted:** "an invalid TypeScript declaration shipped by fast-xml-parser: `devlare class XMLBuilder`".
+- **Both fixes were right on Tirion's first attempt.** Each passed the library's tests, the broken projects and the SonarQube gate, and all 33 compatible projects still passed: 71 of 71 checks.
+- **It clears good releases too.** Upstream fixed the typo in 5.7.1, and on 5.7.2 all five projects came out compatible.
+
+Of 53 projects that used the library, 47 gave a clear answer: 5 broken, 33 compatible, and 9 whose own suites already had failures but gained no new one. The other 6 are listed in the [morning report](runs/) with the reason.
+<!-- RUNTIME -->
 
 ## The crew
 
