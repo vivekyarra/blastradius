@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { fork } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -27,7 +27,10 @@ test('night resumes the unfinished comparison and never reruns a finished one', 
   const actions: string[] = [];
   const printed: string[] = [];
   let fail = true;
-  const crew: typeof runCrew = (options) => {
+  const crew: typeof runCrew = async (options) => {
+    const work = join(options.config.paths.stateDir, options.runId, 'work');
+    await mkdir(work, { recursive: true });
+    await writeFile(join(work, 'source.js'), 'checkout');
     actions.push(`${options.runId}:${options.config.target.candidateRef}`);
     return runCrew({ ...options, handlers: { async matrix() {
       if (fail && options.runId.endsWith('-2')) throw new Error('simulated failure');
@@ -37,6 +40,7 @@ test('night resumes the unfinished comparison and never reruns a finished one', 
   const pruned: string[] = [];
   const options = { config, runId, print: (line: string) => printed.push(line), crew, prune: async (id: string) => { pruned.push(id); } };
   await assert.rejects(runNight(options), /Unfinished comparisons or reports: two-target-2/);
+  assert.equal(await readFile(join(config.paths.stateDir, 'two-target-2', 'work', 'source.js'), 'utf8'), 'checkout');
   const original = readRunLog(config.paths.runsDir, 'two-target-1');
   assert.ok(original.some(({ event }) => event === 'run.finished'));
   assert.match(await nightStatus(config, runId), /two-target-1: phase complete[\s\S]*two-target-2: phase matrix\nQueue: queued=0 leased=0 done=0 failed=0 dead=0/);
@@ -51,6 +55,7 @@ test('night resumes the unfinished comparison and never reruns a finished one', 
   assert.deepEqual(actions, ['two-target-1:v5.7.0', 'two-target-2:HEAD', 'two-target-2:HEAD']);
   // Volumes are reclaimed once per finished comparison, never for the failed attempt.
   assert.deepEqual(pruned, ['two-target-1', 'two-target-2']);
+  await assert.rejects(readFile(join(config.paths.stateDir, 'two-target-1', 'work', 'source.js')), /ENOENT/);
   assert.ok(readRunLog(config.paths.runsDir, 'two-target-2').some(({ event }) => event === 'volumes.pruned'));
   assert.deepEqual(readRunLog(config.paths.runsDir, 'two-target-1'), original);
   assert.ok(printed.some((line) => line === 'two-target-1: already finished; skipped'));

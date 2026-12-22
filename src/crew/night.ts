@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { rm } from 'node:fs/promises';
 import type { Config } from '../config.js';
 import { exists, readJson, writeJsonAtomic } from '../state/atomic.js';
 import { readQueueCounts, type JobQueue } from '../state/job-queue.js';
@@ -62,6 +63,8 @@ export async function runNight({ config, runId = `night-${randomUUID()}`, hours,
     const log = new RunLog(runsDir, id);
     try {
       await prune(id);
+      // Checkouts of the dependents' sources are just as large and equally finished with; results and logs live in runsDir.
+      await rm(runPath(config.paths.stateDir, id, 'work'), { recursive: true, force: true, maxRetries: 5, retryDelay: 1_000 });
       log.append({ agent: 'crew', phase: 'report', event: 'volumes.pruned' });
     } catch (error) {
       log.append({ agent: 'crew', phase: 'report', event: 'volumes.kept', detail: redact(error instanceof Error ? error.message : 'prune failed') });
