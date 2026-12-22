@@ -145,8 +145,9 @@ function dockerRunArgs(name: string, image: string, request: SandboxRequest, cpu
   const { workspace, cwd = '.', command, timeoutSeconds, volume, syncPaths } = request;
   const workdir = posix.join('/work', cwd);
   if (workdir !== '/work' && !workdir.startsWith('/work/')) throw new Error('Sandbox cwd must be inside /work');
-  const uid = process.getuid?.();
-  const gid = process.getgid?.();
+  // Windows has no uid; use the image's unprivileged `node` user, because suites that test permissions fail as root.
+  const uid = process.getuid?.() ?? (volume === undefined ? undefined : 1000);
+  const gid = process.getgid?.() ?? (volume === undefined ? undefined : 1000);
   const user = uid === undefined || gid === undefined ? undefined : `${uid}:${gid}`;
   const ownership = user === undefined ? [] : ['--user', volume === undefined ? user : '0:0', '--env', 'HOME=/tmp'];
   const mounts = volume === undefined ? ['--mount', bindMount(workspace, '/work')] : [
@@ -158,7 +159,7 @@ function dockerRunArgs(name: string, image: string, request: SandboxRequest, cpu
     // Named volumes start owned by root. Only bootstrap ownership as root, then sync and run as the host user.
     script = `chown -- ${user} /work\nexec setpriv --reuid ${uid} --regid ${gid} --clear-groups bash -ec ${shellQuote(script)}`;
   }
-  return ['run', '--rm', '--init', '--name', name, '--cpus', String(cpus), '--memory', '4g', '--pids-limit', '512',
+  return ['run', '--rm', '--init', '--name', name, '--cpus', String(cpus), '--memory', '4g', '--pids-limit', '4096',
     ...ownership, ...sandboxEnv, '--security-opt', 'no-new-privileges', ...mounts, '--workdir', volume === undefined ? workdir : '/work', image,
     // The timeout inside the container also bounds orphaned work if the host process is killed.
     'timeout', '--signal=KILL', `${timeoutSeconds + 5}s`, 'bash', '-ec', script];

@@ -8,7 +8,7 @@ import { test, type TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { git } from '../src/library/git.js';
 import { libraryPacker } from '../src/library/packer.js';
-import { classifyVerdict, installCommand, replayedFromCache, runDependent, testCommandFor, type Verdict } from '../src/runner/dependent.js';
+import { BUILD_FAILED_EXIT, classifyVerdict, installCommand, replayedFromCache, retestDependent, runDependent, testCommandFor, type Verdict } from '../src/runner/dependent.js';
 import { createDockerCommand, dockerSandbox, pruneRunVolumes, resolveDockerExecutable, type SandboxResult } from '../src/runner/docker.js';
 import { findInstalledCopies, injectPackage } from '../src/runner/injector.js';
 import { readRunLog, RunLog } from '../src/state/run-log.js';
@@ -142,7 +142,7 @@ test('Docker passes resource bounds, keeps only the latest 200 lines and force-r
   assert.match(name ?? '', /^blastradius-fixture-[a-f0-9]+$/);
   const user = dockerUser();
   assert.deepEqual(run, [
-    'run', '--rm', '--init', '--name', name, '--cpus', '2', '--memory', '4g', '--pids-limit', '512',
+    'run', '--rm', '--init', '--name', name, '--cpus', '2', '--memory', '4g', '--pids-limit', '4096',
     ...(user ? ['--user', user, '--env', 'HOME=/tmp'] : []), ...sandboxEnv, '--security-opt', 'no-new-privileges',
     '--mount', `type=bind,"source=${resolve(workspace)}",target=/work`, '--workdir', '/work/packages/pkg',
     'node:22-bookworm', 'timeout', '--signal=KILL', '35s', 'bash', '-ec', `${shims}\nnpm test`,
@@ -173,12 +173,12 @@ test('Docker creates labelled volumes, syncs before changing directory and remov
   assert.deepEqual(create, ['volume', 'create', '--label', 'blastradius.run=volume', volume]);
   const name = run?.[4];
   assert.match(name ?? '', /^blastradius-volume-[a-f0-9]+$/);
-  const user = dockerUser();
+  const user = dockerUser() ?? '1000:1000';
   // The shims run as the unprivileged user, inside setpriv, so their PATH reaches the dependent's commands.
   const script = `${shims}\ncp -a /host/. /work/\ncd -- '/work/packages/pkg'\nnpm test`;
-  const expected = user ? `chown -- ${user} /work\nexec setpriv --reuid ${process.getuid?.()} --regid ${process.getgid?.()} --clear-groups bash -ec '${script.replaceAll("'", "'\\''")}'` : script;
+  const expected = user ? `chown -- ${user} /work\nexec setpriv --reuid ${process.getuid?.() ?? 1000} --regid ${process.getgid?.() ?? 1000} --clear-groups bash -ec '${script.replaceAll("'", "'\\''")}'` : script;
   assert.deepEqual(run, [
-    'run', '--rm', '--init', '--name', name, '--cpus', '2', '--memory', '4g', '--pids-limit', '512',
+    'run', '--rm', '--init', '--name', name, '--cpus', '2', '--memory', '4g', '--pids-limit', '4096',
     ...(user ? ['--user', '0:0', '--env', 'HOME=/tmp'] : []), ...sandboxEnv, '--security-opt', 'no-new-privileges',
     '--mount', `type=volume,source=${volume},target=/work`, '--mount', `type=bind,"source=${resolve(workspace)}",target=/host`,
     '--env', 'BLASTRADIUS_HOST=/host', '--workdir', '/work', 'node:22-bookworm',
@@ -520,7 +520,12 @@ exit 0
 });
 
 test('dependents build against the injected library before their default tests, but explicit commands run as given', () => {
-  assert.equal(testCommandFor({}), 'npm run build --if-present && npm test');
+  const command = testCommandFor({});
+  assert.match(command, /pnpm-lock\.yaml.*pm=pnpm/);
+  assert.match(command, /yarn\.lock.*pm=yarn/);
+  assert.match(command, /bun\.lock.*pm=bun/);
+  assert.match(installCommand('.', false), /bun install --frozen-lockfile/);
+  assert.ok(command.indexOf('"$pm" run build') < command.indexOf('"$pm" run test'));
   assert.equal(testCommandFor({ testCommand: 'npx vitest run src' }), 'npx vitest run src');
 });
 
@@ -605,5 +610,48 @@ test('a third baseline run decides when one baseline rerun fails and the candida
     });
     assert.equal(result.verdict, expected);
     assert.deepEqual(steps.slice(-3), ['inject-baseline-2', 'baseline-2', 'baseline-3']);
+  }
+});
+
+test('a dependent can ask for another Node major, and every step uses it', async (t) => {
+  const root = await temp(t);
+  const config = await fixtureConfig(root);
+  const tarball = join(root, 'fixture.tgz');
+  await writeFile(tarball, 'fixture');
+  const commands: string[] = [];
+  await runDependent({ config, runId: 'node24', log: new RunLog(config.paths.runsDir, 'node24'),
+    dependent: { npmName: 'fixture', repoUrl: 'https://github.com/fixture/repo', nodeMajor: 24 }, tarballs: { baseline: tarball, candidate: tarball },
+    async runGit(workspace, ...args) { if (args[0] === 'checkout') await mkdir(workspace, { recursive: true }); return 'commit'; },
+    sandbox: { async run({ command }) { commands.push(command); return pass; }, async removeVolume() { /* fixture */ } },
+  });
+  assert.equal(commands.length, 5);
+  for (const command of commands) assert.match(command, /^test -x \/opt\/node24\/bin\/node; export PATH="\/opt\/node24\/bin:\$PATH"\n/);
+});
+
+test('a candidate that stops building is a break even when the baseline tests already fail', async (t) => {
+  const root = await temp(t);
+  const config = await fixtureConfig(root);
+  const tarball = join(root, 'fixture.tgz');
+  await writeFile(tarball, 'fixture');
+  const dependent = { npmName: 'fixture', repoUrl: 'https://github.com/fixture/repo' };
+  const runGit = async (workspace: string, ...args: string[]) => { if (args[0] === 'checkout') await mkdir(workspace, { recursive: true }); return 'commit'; };
+  const fail = (exitCode: number): SandboxResult => ({ ...pass, status: 'fail', exitCode });
+  for (const [candidateExit, expected] of [[BUILD_FAILED_EXIT, 'newly-broken'], [1, 'baseline-broken']] as const) {
+    const runId = `build-${candidateExit}`;
+    let retestExit = 1;
+    const sandbox = { async run({ logPath }: { logPath: string }) {
+      const step = basename(logPath, '.log');
+      return step.startsWith('baseline-') ? fail(1) : step.startsWith('candidate-') ? fail(candidateExit) : step === 'retest' ? fail(retestExit) : pass;
+    }, async removeVolume() { /* fixture */ } };
+    const result = await runDependent({ config, runId, log: new RunLog(config.paths.runsDir, runId), dependent, runGit, sandbox,
+      tarballs: { baseline: tarball, candidate: tarball }, retainInstall: true });
+    assert.equal(result.verdict, expected);
+    assert.equal(result.buildOnly, expected === 'newly-broken' ? true : undefined);
+    if (expected !== 'newly-broken') continue;
+    assert.equal(result.candidate.length, 1 + config.runner.flakeReruns);
+    const retest = () => retestDependent({ config, runId, dependent, sandbox, runGit, commit: 'commit', tarball, step: 'retest' });
+    assert.equal((await retest()).status, 'pass');
+    retestExit = BUILD_FAILED_EXIT;
+    assert.equal((await retest()).status, 'fail');
   }
 });

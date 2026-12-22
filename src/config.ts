@@ -25,6 +25,8 @@ export const dependentSchema = z.strictObject({
   skip: nonempty.optional(),
   testTimeoutSeconds: z.int().positive().optional(),
   buildTimeoutSeconds: z.int().positive().optional(),
+  /** Use another Node major that the sandbox image provides in /opt/node<major>. */
+  nodeMajor: z.int().positive().optional(),
   weeklyDownloads: z.int().nonnegative().optional(),
 }).refine(({ sparse, subdirectory }) => !sparse || subdirectory !== undefined, {
   path: ['subdirectory'], message: 'Sparse checkout requires a subdirectory',

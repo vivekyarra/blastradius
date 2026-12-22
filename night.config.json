@@ -90,7 +90,8 @@
     },
     {
       "npmName": "webdav",
-      "repoUrl": "https://github.com/perry-mitchell/webdav-client"
+      "repoUrl": "https://github.com/perry-mitchell/webdav-client",
+      "testCommand": "npm run test:node"
     },
     {
       "npmName": "@salesforce/agents",
@@ -152,7 +153,8 @@
     },
     {
       "npmName": "generator-jhipster",
-      "repoUrl": "https://github.com/jhipster/generator-jhipster"
+      "repoUrl": "https://github.com/jhipster/generator-jhipster",
+      "nodeMajor": 24
     },
     {
       "npmName": "@statelyai/graph",
@@ -176,7 +178,8 @@
     },
     {
       "npmName": "@techspokes/typescript-wsdl-client",
-      "repoUrl": "https://github.com/TechSpokes/typescript-wsdl-client"
+      "repoUrl": "https://github.com/TechSpokes/typescript-wsdl-client",
+      "nodeMajor": 24
     },
     {
       "npmName": "ringcentral-web-phone",
@@ -212,7 +215,8 @@
     },
     {
       "npmName": "@cyanheads/mcp-ts-core",
-      "repoUrl": "https://github.com/cyanheads/mcp-ts-core"
+      "repoUrl": "https://github.com/cyanheads/mcp-ts-core",
+      "nodeMajor": 24
     },
     {
       "npmName": "@vivliostyle/cli",
@@ -260,7 +264,8 @@
     },
     {
       "npmName": "@better-upload/server",
-      "repoUrl": "https://github.com/Nic13Gamer/better-upload"
+      "repoUrl": "https://github.com/Nic13Gamer/better-upload",
+      "nodeMajor": 24
     },
     {
       "npmName": "apigeelint",
@@ -275,7 +280,7 @@
     "parallelism": 3,
     "testTimeoutSeconds": 600,
     "flakeReruns": 2,
-    "dockerImage": "blastradius-runner:22",
+    "dockerImage": "blastradius-runner:2",
     "cpus": 4
   },
   "paths": {

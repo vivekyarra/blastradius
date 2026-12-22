@@ -28,6 +28,16 @@ const transientNetwork = /\b(?:ECONNRESET|ETIMEDOUT|EAI_AGAIN|ECONNREFUSED|ENETU
 const unreachableRepo = /could not read Username|Repository not found|Authentication failed|terminal prompts disabled|returned error: 40[134]/i;
 const uncheckoutable = /Filename too long|unable to create file|cannot create directory|invalid path|Invalid argument/i;
 
+/** Exit code of a trial whose build failed before any test ran. */
+export const BUILD_FAILED_EXIT = 97;
+
+/** The candidate never builds while the baseline always does: a break, whatever unrelated tests do on the baseline. */
+export function buildBreak(baseline: readonly SandboxResult[], candidate: readonly SandboxResult[]): boolean {
+  const buildFailed = ({ status, exitCode }: SandboxResult) => status === 'fail' && exitCode === BUILD_FAILED_EXIT;
+  return baseline.length >= 2 && candidate.length >= 2 && candidate.every(buildFailed)
+    && baseline.every((run) => (run.status === 'pass' || run.status === 'fail') && !buildFailed(run));
+}
+
 export function classifyVerdict(baseline: readonly SandboxResult['status'][], candidate: readonly SandboxResult['status'][]): Verdict {
   const all = [...baseline, ...candidate];
   if (all.includes('timeout')) return 'timeout';
@@ -47,6 +57,8 @@ export type DependentResult = {
   baseline: SandboxResult[];
   candidate: SandboxResult[];
   verdict: Verdict;
+  /** Only the build decides for this dependent, because its tests already fail on the baseline. */
+  buildOnly?: true;
   error?: string;
   weeklyDownloads?: number;
 };
@@ -72,12 +84,23 @@ const npmRecovery = `br_npm() {
   return 1
 }`;
 
+// Run scripts with the project's own package manager: yarn and pnpm scripts can use syntax npm does not understand.
+const defaultTrial = `pm=npm
+for dir in . /work; do
+  if [[ -e "$dir/package-lock.json" || -e "$dir/npm-shrinkwrap.json" ]]; then break
+  elif [[ -e "$dir/pnpm-lock.yaml" ]]; then pm=pnpm; break
+  elif [[ -e "$dir/bun.lock" || -e "$dir/bun.lockb" ]]; then pm=bun; break
+  elif [[ -e "$dir/yarn.lock" ]]; then pm=yarn; export YARN_NODE_LINKER=node-modules; break; fi
+done
+if node -e 'process.exit(require("./package.json").scripts?.build ? 0 : 1)'; then "$pm" run build || exit ${BUILD_FAILED_EXIT}; fi
+"$pm" run test`;
+
 /**
  * The command a trial runs. Without an explicit command, build first so the dependent compiles against the injected
  * library, as its own CI would; this is where type-declaration breaks surface. Projects without a build script skip it.
  */
 export function testCommandFor(dependent: Pick<Dependent, 'testCommand'>): string {
-  return dependent.testCommand ?? 'npm run build --if-present && npm test';
+  return dependent.testCommand ?? defaultTrial;
 }
 
 export function installCommand(cwd: string, sparse: boolean): string {
@@ -92,6 +115,10 @@ for dir in ${directories}; do
     cd -- "$dir"
     corepack pnpm install --frozen-lockfile || { echo 'blastradius: pnpm lockfile out of date; installing without --frozen-lockfile' >&2
       corepack pnpm install --no-frozen-lockfile; }
+    exit
+  elif [[ -e "$dir/bun.lock" || -e "$dir/bun.lockb" ]]; then
+    cd -- "$dir"
+    bun install --frozen-lockfile || { echo 'blastradius: bun lockfile out of date; installing without --frozen-lockfile' >&2; bun install --no-frozen-lockfile; }
     exit
   elif [[ -e "$dir/yarn.lock" ]]; then
     cd -- "$dir"
@@ -160,13 +187,15 @@ function dependentWorkspace({ config, runId, dependent, sandbox, runGit = git }:
   const volume = existing ?? workspaceVolume(runId, workspace);
   let seeded = existing !== undefined;
   const testTimeout = dependent.testTimeoutSeconds ?? config.runner.testTimeoutSeconds;
+  // Fail loudly when the image lacks the requested version instead of testing on the wrong one.
+  const selectNode = dependent.nodeMajor === undefined ? '' : `test -x /opt/node${dependent.nodeMajor}/bin/node; export PATH="/opt/node${dependent.nodeMajor}/bin:$PATH"\n`;
   // Windows checkouts lose symlinks and file modes. Restore them from the index on the Linux volume before anything runs.
   const restoreCheckout = `if [[ -d /work/.git ]]; then
   git -C /work config core.symlinks true; git -C /work config core.filemode true; git -C /work reset --hard --quiet
 fi`;
   const run = (step: string, command: string, directory = cwd, syncPaths: readonly string[] = [],
     timeoutSeconds = testTimeout) => sandbox.run({
-    workspace, volume, cwd: directory, command: seeded ? command : `${restoreCheckout}\n${command}`, timeoutSeconds,
+    workspace, volume, cwd: directory, command: `${selectNode}${seeded ? '' : `${restoreCheckout}\n`}${command}`, timeoutSeconds,
     // Seed once: recopying the checkout would overwrite setup changes and generated files.
     ...(seeded ? { syncPaths } : {}),
     logPath: runPath(config.paths.runsDir, runId, 'jobs', name, `${step}.log`),
@@ -232,15 +261,23 @@ export async function runDependent(options: WorkspaceOptions & {
     // One failing baseline run can be the machine (a network test under load); baseline-broken must fail twice.
     if (result.baseline[0]?.status === 'fail') await trial('baseline', false);
     await trial('candidate', true);
+    const [firstCandidate] = result.candidate;
+    if (result.baseline[0]?.status === 'fail' && firstCandidate?.exitCode === BUILD_FAILED_EXIT && firstCandidate.status === 'fail') {
+      // The baseline built twice and only its tests fail, so repeat the candidate to confirm that its build is what broke.
+      for (let i = 0; i < config.runner.flakeReruns; i++) await trial('candidate', false);
+    }
     if (result.baseline[0]?.status === 'pass' && result.candidate[0]?.status === 'fail') {
       for (let i = 0; i < config.runner.flakeReruns; i++) await trial('candidate', false);
       await trial('baseline', true);
       // One slow or networked test must not hide a break the candidate shows every time: a third baseline run decides.
       if (result.baseline.at(-1)?.status === 'fail' && result.candidate.every(({ status }) => status === 'fail')) await trial('baseline', false);
     }
-    result.verdict = classifyVerdict(result.baseline.map(({ status }) => status), result.candidate.map(({ status }) => status));
+    const buildDecides = buildBreak(result.baseline, result.candidate);
+    if (buildDecides && result.baseline.every(({ status }) => status === 'fail')) result.buildOnly = true;
+    result.verdict = buildDecides ? 'newly-broken'
+      : classifyVerdict(result.baseline.map(({ status }) => status), result.candidate.map(({ status }) => status));
     if (retainInstall && ['newly-broken', 'compatible'].includes(result.verdict)) {
-      await saveInstall(config, runId, dependent, result.commit, workspace.volume);
+      await saveInstall(config, runId, dependent, { commit: result.commit, volume: workspace.volume, buildOnly: result.buildOnly });
       retained = true;
     }
   } catch (error) {
@@ -270,26 +307,31 @@ function installPath(config: Config, runId: string, dependent: Dependent) {
   return runPath(config.paths.stateDir, runId, 'installs', `${workName(dependent.npmName)}.json`);
 }
 
-function saveInstall(config: Config, runId: string, dependent: Dependent, commit: string, volume: string) {
-  return writeJsonAtomic(installPath(config, runId, dependent), { commit, volume });
+type SavedInstall = { commit: string; volume: string; buildOnly?: true | undefined };
+
+function saveInstall(config: Config, runId: string, dependent: Dependent, saved: SavedInstall) {
+  return writeJsonAtomic(installPath(config, runId, dependent), saved);
 }
 
 export async function retestDependent(options: WorkspaceOptions & {
   commit: string; tarball: string; step: string;
 }): Promise<SandboxResult> {
   const { config, runId, dependent, sandbox, commit, tarball, step } = options;
-  const saved = await readJson<{ commit: string; volume: string }>(installPath(config, runId, dependent));
+  const saved = await readJson<SavedInstall>(installPath(config, runId, dependent));
   const existing = saved?.commit === commit && (!sandbox.hasVolume || await sandbox.hasVolume(saved.volume)) ? saved.volume : undefined;
   const workspace = dependentWorkspace(options, existing);
   if (!existing) {
     try {
       if (await workspace.install(commit) !== commit) throw new Error('Dependent checkout did not match the matrix commit');
-      await saveInstall(config, runId, dependent, commit, workspace.volume);
+      await saveInstall(config, runId, dependent, { commit, volume: workspace.volume, buildOnly: saved?.buildOnly });
     } catch (error) {
       await sandbox.removeVolume(workspace.volume);
       throw error;
     }
   }
   await workspace.inject(step, tarball);
-  return workspace.run(step, testCommandFor(dependent));
+  const outcome = await workspace.run(step, testCommandFor(dependent));
+  // Its tests fail on the baseline too, so for this dependent a completed build is the pass being checked.
+  const built = saved?.buildOnly && outcome.status === 'fail' && outcome.exitCode !== BUILD_FAILED_EXIT;
+  return built ? { ...outcome, status: 'pass' } : outcome;
 }

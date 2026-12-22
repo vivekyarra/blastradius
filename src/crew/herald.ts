@@ -101,7 +101,8 @@ function breakLines({ config }: ReportRun, { judge, bisect, results }: Facts): L
         ?? (cluster.fastest === name ? cluster.failingTail : []);
       const lines = tail.map(plainText);
       const failure = lines.find((line) => /\b(?:FAIL|AssertionError|TypeError|error TS\d+)\b|\bError:|[✕×]/.test(line)) ?? lines.find((line) => line.trim());
-      rows.push([dependent ? link(name, dependent.repoUrl) : name, ` — ${failure?.trim().slice(0, 400) || 'failing test line not recorded'}`]);
+      const buildOnly = results.some((row) => row.npmName === name && row.buildOnly);
+      rows.push([dependent ? link(name, dependent.repoUrl) : name, ` — ${failure?.trim().slice(0, 400) || 'failing test line not recorded'}${buildOnly ? ' (build break; its tests already fail on the baseline)' : ''}`]);
     }
   }
   const judged = new Set(judge.flatMap(({ dependents }) => dependents));
