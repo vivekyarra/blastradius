@@ -185,7 +185,8 @@ export function replayedFromCache(lines: readonly string[]): boolean {
   return lines.some((line) => /FULL TURBO|\bRan 0 scripts and skipped [1-9]/.test(stripColours(line)));
 }
 
-function workName(npmName: string): string {
+/** Folder name for a dependent's checkout and logs. */
+export function workName(npmName: string): string {
   const hash = createHash('sha256').update(npmName).digest('hex').slice(0, 12);
   return `${npmName.replace(/[^a-z0-9._-]/g, '-').slice(0, 70)}-${hash}`;
 }

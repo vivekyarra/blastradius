@@ -1,13 +1,14 @@
-import { readdir } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import type { Config } from '../config.js';
 import { DEFAULT_LIBRARY_PROJECT } from '../config.js';
-import type { DependentResult, Verdict } from '../runner/dependent.js';
+import { workName, type DependentResult, type Verdict } from '../runner/dependent.js';
 import { isMissingFile, readJson, writeTextAtomic } from '../state/atomic.js';
 import { readRunLog, type LogEntry } from '../state/run-log.js';
 import { plainText } from '../text.js';
 import { redact } from './agents.js';
 import { artifact, checkpoint, matrixResults } from './artifacts.js';
 import type { BisectedCluster } from './bisect.js';
+import { noNewFailures, type Unchanged } from './compare.js';
 import { lastPublished, type FixAttempt, type FixedCluster, type TirionResult } from './fixer.js';
 import type { PullRequest } from './gatekeeper.js';
 import type { JudgedCluster } from './judge.js';
@@ -57,7 +58,16 @@ async function facts(run: ReportRun) {
   for (const [cluster, rounds] of attempts) {
     for (const round of rounds) usage.set(`${cluster}-attempt${round.number}.json`, round.tirion);
   }
+  const tested = results.flatMap(({ value }) => value ? [value] : []);
+  const unchanged = new Map<string, Unchanged>();
+  for (const { npmName, verdict, baseline } of tested) {
+    if (verdict !== 'baseline-broken') continue;
+    const read = (step: string) => readFile(artifact(run, 'jobs', workName(npmName), `${step}.log`), 'utf8').catch(() => '');
+    const found = noNewFailures(await Promise.all(baseline.map((_, index) => read(`baseline-${index + 1}`))), await read('candidate-1'));
+    if (found) unchanged.set(npmName, found);
+  }
   return {
+    unchanged,
     results: results.flatMap(({ value }) => value ? [value] : []).sort((a, b) => a.npmName.localeCompare(b.npmName)),
     judge: judge ?? judgeFiles.flatMap(({ value }) => value ? [value] : []),
     bisect: bisect ?? bisectFiles.flatMap(({ name, value }) => value ? [{ ...value, cluster: name.slice(0, -5), probeCount: value.probes.length }] : []),
@@ -69,9 +79,9 @@ async function facts(run: ReportRun) {
 }
 type Facts = Awaited<ReturnType<typeof facts>>;
 
-function headline(candidate: string, { results, log }: Facts) {
+function headline(candidate: string, { results, log, unchanged }: Facts) {
   const tested = results.filter(({ baseline, candidate }) => baseline.length > 0 && candidate.length > 0);
-  const comparable = tested.filter(({ verdict }) => verdict === 'compatible' || verdict === 'newly-broken');
+  const comparable = tested.filter(({ verdict, npmName }) => verdict === 'compatible' || verdict === 'newly-broken' || unchanged.has(npmName));
   const broken = comparable.filter(({ verdict }) => verdict === 'newly-broken');
   if (broken.length > 0) {
     const known = broken.every(({ weeklyDownloads }) => weeklyDownloads !== undefined);
@@ -174,7 +184,7 @@ function fixLines(run: ReportRun, { judge, attempts, verify }: Facts): Line[] {
   return lines;
 }
 
-function problems({ log, results, bisect, verify, judge }: Facts): Line[] {
+function problems({ log, results, bisect, verify, judge, unchanged }: Facts): Line[] {
   const lines: Line[] = [];
   const nameOf = breakNames(judge);
   const restarts = log.filter(({ event }) => event === 'run.resumed');
@@ -191,6 +201,7 @@ function problems({ log, results, bisect, verify, judge }: Facts): Line[] {
   }
   for (const { verdict, npmName, error } of results) {
     if (verdict === 'infra-error') lines.push([`${npmName}: infrastructure error${error ? ` — ${error.split(/\r?\n/, 1)[0]}` : ''}`]);
+    if (unchanged.has(npmName)) continue;
     const reason = exclusionReasons[verdict];
     if (reason) lines.push([`${npmName}: ${verdict} — ${reason}; excluded from the break comparison.`]);
   }
@@ -211,8 +222,10 @@ const exclusionReasons: Partial<Record<Verdict, string>> = {
 const verdictOrder: Verdict[] = ['newly-broken', 'compatible', 'baseline-broken', 'flaky', 'timeout', 'install-failed',
   'not-a-dependent', 'unavailable', 'infra-error'];
 
-export function verdictSummary(results: readonly { verdict: Verdict }[]): string {
-  const counts = verdictOrder.map((verdict) => [verdict, results.filter((row) => row.verdict === verdict).length] as const)
+export function verdictSummary(results: readonly { verdict: Verdict; npmName?: string }[], unchanged: ReadonlyMap<string, Unchanged> = new Map()): string {
+  const labels = results.map(({ verdict, npmName }) => npmName !== undefined && unchanged.has(npmName) ? 'no new failures' as const : verdict);
+  const counts = (['newly-broken', 'compatible', 'no new failures', ...verdictOrder.slice(2)] as const)
+    .map((label) => [label, labels.filter((entry) => entry === label).length] as const)
     .filter(([, count]) => count > 0);
   return `Verdicts (${results.length} dependents): ${counts.length ? counts.map(([verdict, count]) => `${count} ${verdict}`).join(', ') : 'none recorded'}.`;
 }
@@ -224,7 +237,7 @@ function asTotal(usage: TirionResult['usage'], fields: string[]): number | undef
   }
 }
 
-function stats({ log, results, bisect, retests, usage, libraryTests }: Facts): Line[] {
+function stats({ log, results, bisect, retests, usage, libraryTests, unchanged }: Facts): Line[] {
   const start = log.find(({ event }) => event === 'run.started')?.ts;
   const end = log.filter(({ event }) => event === 'run.finished').at(-1)?.ts;
   const asOf = end ?? log.at(-1)?.ts;
@@ -241,7 +254,9 @@ function stats({ log, results, bisect, retests, usage, libraryTests }: Facts): L
   const retestExecutions = log.filter(({ event }) => event === 'retest.executed').length;
   return [[`Start: ${start ?? 'unknown'}; end: ${end ?? (asOf ? `${asOf} (evidence cutoff; completion not recorded)` : 'unknown')}; wall-clock: ${elapsed === undefined ? 'unknown' : `${format(Math.round(elapsed / 1000))}s${end ? '' : ' so far'}`}.`],
     [`Dependents tested on both refs (recorded results): ${results.filter(({ baseline, candidate }) => baseline.length && candidate.length).length}.`],
-    [verdictSummary(results)],
+    [verdictSummary(results, unchanged)],
+    ...(unchanged.size ? [[`No new failures: some tests of these projects already failed on the baseline, and the candidate added none. ${[...unchanged]
+      .map(([name, { passed, known }]) => `${name} (${format(passed)} pass, ${format(known)} known ${known === 1 ? 'failure' : 'failures'})`).join('; ')}.`]] : []),
     [`Test runs recorded: ${Math.max(matrixRuns, savedRuns)} matrix, ${retestExecutions} downstream retest executions logged. Bisect probes: ${probes}; re-proof checks: ${retests}; fix test steps: ${libraryTests}.`],
     [`Tirion runs with saved receipts: ${usage.length}; tokens: ${tally((row) => asTotal(row, ['total_tokens']) ?? asTotal(row, ['input_tokens', 'output_tokens']))}.`],
     [`Model calls: ${models} crew requests logged; Tirion: ${tally((row) => asTotal(row, ['model_requests']) ?? asTotal(row, ['requests']))}.`]];
