@@ -66,7 +66,8 @@ async function main(): Promise<void> {
   if (command === 'night' && path === undefined) {
     const { runNight } = await import('./crew/night.js');
     const hours = values.hours === undefined ? undefined : Number(values.hours);
-    await runNight({ config: await loadConfig(values.config), ...(hours === undefined ? {} : { hours }),
+    const { NetworkGuard } = await import('./state/network.js');
+    await runNight({ config: await loadConfig(values.config), network: new NetworkGuard(), ...(hours === undefined ? {} : { hours }),
       ...(values['run-id'] === undefined ? {} : { runId: values['run-id'] }) });
     return;
   }

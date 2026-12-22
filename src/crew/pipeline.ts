@@ -6,6 +6,7 @@ import type { Config } from '../config.js';
 import { readJson, writeJsonAtomic } from '../state/atomic.js';
 import { openJobQueue, type JobQueue, type JobQueueOptions } from '../state/job-queue.js';
 import { RunLog, type LogAgent } from '../state/run-log.js';
+import { shielded, type NetworkGuard } from '../state/network.js';
 import { runPath } from '../state/run-path.js';
 import { redact } from './agents.js';
 import { phaseHandlers } from './handlers.js';
@@ -24,11 +25,13 @@ export interface PhaseContext {
   log: RunLog;
   queue: JobQueue;
   outputs: Readonly<Partial<Record<Phase, JsonValue>>>;
+  /** Set for unattended nights, so an internet outage pauses the run instead of deciding results. */
+  network?: NetworkGuard | undefined;
 }
 
 export type PhaseHandlers = Record<Phase, (context: PhaseContext) => Promise<JsonValue>>;
 
-type CrewOptions = Pick<PhaseContext, 'config' | 'runId'> & {
+type CrewOptions = Pick<PhaseContext, 'config' | 'runId' | 'network'> & {
   handlers?: Partial<PhaseHandlers>;
   queueOptions?: Omit<JobQueueOptions, 'reclaimInterrupted'>;
   observe?: (log: RunLog, queue?: JobQueue) => void;
@@ -67,7 +70,7 @@ function registerTools(context: Omit<PhaseContext, 'outputs'>, handlers: PhaseHa
         }
         log.append({ agent, phase, event: 'started' });
         try {
-          const result = await handlers[phase]({ ...context, outputs });
+          const result = await shielded(context.network, () => handlers[phase]({ ...context, outputs }), () => true);
           await writeJsonAtomic(path, result);
           log.append({ agent, phase, event: 'finished', ...(phase === 'matrix' ? { detail: context.queue.counts() } : {}) });
           return result;
@@ -82,10 +85,17 @@ function registerTools(context: Omit<PhaseContext, 'outputs'>, handlers: PhaseHa
   return tools;
 }
 
-export async function runCrew({ config, runId, handlers, queueOptions, observe }: CrewOptions) {
+export async function runCrew(options: CrewOptions) {
+  const { network } = options;
+  network?.watch();
+  try { return await crew(options); } finally { network?.stop(); }
+}
+
+async function crew({ config, runId, handlers, queueOptions, observe, network }: CrewOptions) {
   const path = runPath(config.paths.stateDir, runId, 'checkpoint.json');
   const log = new RunLog(config.paths.runsDir, runId);
   observe?.(log);
+  if (network) network.report = (event, detail) => { log.append({ agent: 'crew', phase: 'run', event, ...(detail === undefined ? {} : { detail }) }); };
   const checkpoint = await readJson<AgentWorkflowCheckpoint>(path);
   const { testTimeoutSeconds, flakeReruns } = config.runner;
   const queue = await openJobQueue(config.paths, runId, {
@@ -94,7 +104,7 @@ export async function runCrew({ config, runId, handlers, queueOptions, observe }
     reclaimInterrupted: true,
   });
   observe?.(log, queue);
-  const tools = registerTools({ config, runId, log, queue }, { ...phaseHandlers, ...handlers });
+  const tools = registerTools({ config, runId, log, queue, network }, { ...phaseHandlers, ...handlers });
   const runner = new AgentWorkflowRunner({
     runtime: new OmegaRuntime({ tools }),
     onEvent: async (event) => {

@@ -1,13 +1,15 @@
 import { libraryPacker } from '../library/packer.js';
 import { retestDependent } from '../runner/dependent.js';
 import { dockerSandbox, type SandboxResult } from '../runner/docker.js';
+import { shielded } from '../state/network.js';
 import { matrixResults } from './artifacts.js';
 import type { PhaseContext } from './pipeline.js';
 
 export type Retest = (dependent: string, sha: string, step: string) => Promise<SandboxResult['status']>;
 
-export function makeRetest(context: PhaseContext): Retest {
-  const { config, runId } = context;
+/** Test one library commit on one dependent, at the commit the matrix used. */
+export function dependentRetester(context: PhaseContext): (dependent: string, sha: string, step: string) => Promise<SandboxResult> {
+  const { config, runId, network } = context;
   const sandbox = dockerSandbox(runId, config.runner.dockerImage, undefined, config.runner.cpus);
   const packer = libraryPacker(config, runId, sandbox);
   return async (npmName, sha, step) => {
@@ -15,9 +17,16 @@ export function makeRetest(context: PhaseContext): Retest {
     const pinned = matrixResults(context).find((result) => result.npmName === npmName)?.commit;
     if (!dependent || typeof pinned !== 'string') throw new Error(`Missing matrix checkout for ${npmName}`);
     const { tarball } = await packer.packAt(sha);
-    const { status } = await retestDependent({ config, runId, dependent, sandbox, commit: pinned, tarball, step });
-    context.log.append({ agent: 'runner', phase: step.startsWith('bisect-') ? 'bisect' : 'verify',
-      event: 'retest.executed', item: npmName, detail: status });
-    return status;
+    const result = await shielded(network, () => retestDependent({ config, runId, dependent, sandbox, commit: pinned, tarball, step }),
+      ({ status }) => status === 'pass');
+    const [phase] = step.split('-', 1);
+    context.log.append({ agent: 'runner', phase: phase === 'bisect' || phase === 'fix' ? phase : 'verify',
+      event: 'retest.executed', item: npmName, detail: result.status });
+    return result;
   };
+}
+
+export function makeRetest(context: PhaseContext): Retest {
+  const retest = dependentRetester(context);
+  return async (...args) => (await retest(...args)).status;
 }

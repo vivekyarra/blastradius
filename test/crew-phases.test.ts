@@ -171,7 +171,7 @@ test('Fixer checkpoints Tirion, resumes a failed round, and hands gate issues ba
       events.push(`tirion${number}`);
       return number === 1 ? { ...receipt, outcome: 'failed' } : receipt;
     },
-    async tests() { return { passed: true, feedback: '' }; }, async commit() { return `fix${++rounds}`; },
+    async tests() { return { passed: true, feedback: '' }; }, async commit() { return `fix${++rounds}`; }, async prove() { return { passed: true, feedback: '' }; },
     async publish(sha) {
       if (interrupt) { interrupt = false; throw new Error('simulated kill'); }
       events.push(`push:${sha}`);
@@ -248,4 +248,21 @@ test('the same TypeScript error forms one cluster whatever format or colours the
   assert.equal(failureSignature(pretty), failureSignature(plain));
   assert.deepEqual(clusterFailures([plain, pretty]).map(({ members }) => members.length), [2]);
   assert.match(failureSignature(member('vitest', 1, ["\u001b[31m\u001b[1mError\u001b[22m: Invalid character '#' in entity name\u001b[39m"])), /^error: invalid character/);
+});
+
+test('Fixer sends a fix that still breaks a dependent back to Tirion before opening a pull request', async (t) => {
+  const { context } = await fixture(t);
+  const cluster = { ...decision('fixture'), signature: 'fixture', dependents: ['aws'], fastest: 'aws', failingTail: failed };
+  const events: string[] = [];
+  const worker: FixWorker = {
+    async prepare() {}, async head() { return 'parent'; },
+    async prompt(number, previous) { events.push(`prompt${number}:${previous?.feedback ?? ''}`); return 'plan'; },
+    async tirion() { return receipt; }, async tests() { return { passed: true, feedback: '' }; },
+    async commit() { return `fix${events.filter((event) => event.startsWith('prompt')).length}`; },
+    async prove(sha) { return sha === 'fix1' ? { passed: false, feedback: 'aws still fails: #10' } : { passed: true, feedback: '' }; },
+    async publish(sha) { events.push(`publish:${sha}`); return pr; }, async gate() { return emptyGate('passed'); },
+  };
+  const { attempts } = await fixCluster({ context, cluster, culprit, candidate: 'candidate', branch: 'fixture' }, worker);
+  assert.deepEqual(events, ['prompt1:', 'prompt2:aws still fails: #10', 'publish:fix2']);
+  assert.deepEqual(attempts.map(({ pr: opened, gate }) => [opened !== null, gate.gate]), [[false, 'unverified'], [true, 'passed']]);
 });

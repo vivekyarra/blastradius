@@ -4,6 +4,7 @@ import { libraryPacker, type PackedLibrary } from '../library/packer.js';
 import { runDependent } from '../runner/dependent.js';
 import { dockerSandbox } from '../runner/docker.js';
 import { readJson, writeJsonAtomic } from '../state/atomic.js';
+import { shielded } from '../state/network.js';
 import { runPath } from '../state/run-path.js';
 import type { PhaseHandlers } from './pipeline.js';
 
@@ -16,7 +17,7 @@ export function shouldRetryInfra(result: JsonValue, attempts: number): boolean {
 }
 
 export function matrixPhase(run = runDependent, makeSandbox = dockerSandbox, makePacker: MakePacker = libraryPacker): PhaseHandlers['matrix'] {
-  return async ({ config, runId, log, queue }) => {
+  return async ({ config, runId, log, queue, network }) => {
     const parallelism = Math.min(config.runner.parallelism, queue.pending().length);
     if (parallelism === 0) return queue.counts();
     const sandbox = makeSandbox(runId, config.runner.dockerImage, undefined, config.runner.cpus);
@@ -55,7 +56,9 @@ export function matrixPhase(run = runDependent, makeSandbox = dockerSandbox, mak
         let result: JsonValue;
         try {
           const dependent = dependentSchema.parse(lease.item.payload);
-          result = await run({ config, runId, log, sandbox, tarballs, dependent, retainInstall: true });
+          // Only a compatible result cannot be the outage's doing.
+          result = await shielded(network, () => run({ config, runId, log, sandbox, tarballs, dependent, retainInstall: true }),
+            ({ verdict }) => verdict === 'compatible');
         } catch (error) {
           if (renewalError !== undefined) throw renewalError;
           const item = queue.fail(lease, error);

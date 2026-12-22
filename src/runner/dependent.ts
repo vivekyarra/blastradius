@@ -181,11 +181,16 @@ function workName(npmName: string): string {
   return `${npmName.replace(/[^a-z0-9._-]/g, '-').slice(0, 70)}-${hash}`;
 }
 
+/** Where a run keeps its host checkout of a dependent. */
+export function dependentCheckout(config: Config, runId: string, npmName: string): string {
+  return resolve(runPath(config.paths.stateDir, runId, 'work', workName(npmName)));
+}
+
 type WorkspaceOptions = { config: Config; runId: string; dependent: Dependent; sandbox: SandboxRunner; runGit?: Git };
 
 function dependentWorkspace({ config, runId, dependent, sandbox, runGit = git }: WorkspaceOptions, existing?: string) {
   const name = workName(dependent.npmName);
-  const workspace = resolve(runPath(config.paths.stateDir, runId, 'work', name));
+  const workspace = dependentCheckout(config, runId, dependent.npmName);
   const cwd = dependent.subdirectory ?? '.';
   const volume = existing ?? workspaceVolume(runId, workspace);
   let seeded = existing !== undefined;

@@ -4,6 +4,7 @@ import type { Config } from '../config.js';
 import { exists, readJson, writeJsonAtomic } from '../state/atomic.js';
 import { readQueueCounts, type JobQueue } from '../state/job-queue.js';
 import { readRunLog, renderLogText, RunLog, type LogEntry } from '../state/run-log.js';
+import type { NetworkGuard } from '../state/network.js';
 import { runPath } from '../state/run-path.js';
 import { redact } from './agents.js';
 import { generateReport } from './herald.js';
@@ -31,10 +32,10 @@ export async function nightStatus(config: Config, id: string): Promise<string> {
 }
 
 type NightOptions = { config: Config; runId?: string; hours?: number; print?: (text: string) => void; crew?: typeof runCrew;
-  prune?: (runId: string) => Promise<void> };
+  prune?: (runId: string) => Promise<void>; network?: NetworkGuard };
 
 export async function runNight({ config, runId = `night-${randomUUID()}`, hours, print = console.log, crew = runCrew,
-  prune = pruneRunVolumes }: NightOptions) {
+  prune = pruneRunVolumes, network }: NightOptions) {
   const timeMs = hours === undefined ? undefined : hours * 3_600_000;
   if (timeMs !== undefined && (!Number.isFinite(timeMs) || timeMs < 1 || timeMs > maxTimerMs)) {
     throw new Error('--hours must specify a positive time within the timer limit');
@@ -88,7 +89,7 @@ export async function runNight({ config, runId = `night-${randomUUID()}`, hours,
       if (finished(entries)) { print(`${id}: already finished; skipped`); continue; }
       print(`${id}: ${run.config.target.baselineRef} → ${run.config.target.candidateRef}`);
       try {
-        await crew({ ...run, observe: (log, queue) => { active = { runId: id, log, queue }; } });
+        await crew({ ...run, network, observe: (log, queue) => { active = { runId: id, log, queue }; } });
       } catch (error) {
         failures.add(id);
         print(`${id}: ${redact(error instanceof Error ? error.message : 'crew failed').split(/\r?\n/, 1)[0]}`);

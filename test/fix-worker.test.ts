@@ -9,7 +9,7 @@ import { fixBranch, type FixJob } from '../src/crew/fixer.js';
 import { tirionReceipt, tirionWorker } from '../src/crew/tirion-worker.js';
 import { git } from '../src/library/git.js';
 import { libraryPacker } from '../src/library/packer.js';
-import { retestDependent, runDependent } from '../src/runner/dependent.js';
+import { dependentCheckout, retestDependent, runDependent } from '../src/runner/dependent.js';
 import type { SandboxRunner } from '../src/runner/docker.js';
 import { readJson, writeJsonAtomic } from '../src/state/atomic.js';
 import { openJobQueue } from '../src/state/job-queue.js';
@@ -51,8 +51,13 @@ test('Tirion adapter reuses a worktree, snapshots staged source, and recovers th
   let planCalls = 0;
   const worker = tirionWorker(job, {
     makeSandbox: () => sandbox,
+    async retest(name, commit, step) {
+      assert.equal(name, 'dep'); assert.match(step, /^fix-fixture-[12]-0-/);
+      return commit === 'bad' ? { ...pass, status: 'fail', logTail: ['\u001b[31mError\u001b[39m: Invalid character in "#10"', 'Tests 12 failed'] } : pass;
+    },
     async agent(role, _instructions, input) {
       assert.equal(role, 'fixer'); assert.match(input, /index\.js/); planCalls++;
+      assert.match(input, /addEntity\(.{1,3}#10/, 'the plan must see how callers use the library');
       return 'Preserve the syntax and add a regression assertion.';
     },
     async execute(worktree, raw, prompt) {
@@ -73,6 +78,12 @@ test('Tirion adapter reuses a worktree, snapshots staged source, and recovers th
     }),
     async gate(options) { assert.equal(options.pr, pr.number); assert.equal(await options.headAnalyzed?.(), true); return emptyGate('passed'); },
   });
+  const checkout = dependentCheckout(config, runId, 'dep');
+  await mkdir(join(checkout, 'dist'), { recursive: true });
+  await git(checkout, 'init', '--quiet');
+  const use = `import { XMLParser } from "${config.target.npmName}";\nparser.addEntity("#10", "\\n");\n`;
+  for (const file of ['parser.ts', 'dist/bundle.js']) await writeFile(join(checkout, file), use);
+  await git(checkout, 'add', '.');
   await worker.prepare();
   await worker.prepare();
   assert.equal(await worker.head(), sha);
@@ -86,6 +97,10 @@ test('Tirion adapter reuses a worktree, snapshots staged source, and recovers th
   assert.ok(committed);
   assert.equal(await worker.commit(sha), committed);
   assert.equal(await worker.commit(committed), null);
+  assert.deepEqual(await worker.prove(committed, 1), { passed: true, feedback: '' });
+  const rejected = await worker.prove('bad', 2);
+  assert.equal(rejected.passed, false);
+  assert.match(rejected.feedback, /^dep still fails with this fix\.\nError: Invalid character in "#10"/);
   assert.deepEqual(await worker.publish(committed, receipt), pr);
   assert.equal((await worker.gate(pr, committed, 1000)).gate, 'passed');
   assert.equal(tirionReceipt({ answer: 'invalid' }), undefined);
