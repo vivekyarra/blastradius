@@ -1,5 +1,7 @@
 # No dependent breaks confirmed for v5.7.2: 45 conclusive comparisons
 
+**0** projects break · **45** projects compared · **1 h 8 min** run time · **0** restarts
+
 ## Needs you
 
 - See “What went wrong tonight” for exclusions and failures.

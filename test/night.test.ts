@@ -141,4 +141,9 @@ test('each comparison tests dependents at its own commits and skips ones that di
   assert.deepEqual(then?.config.dependents.map(({ ref, skip }) => ref ?? skip), ['abc123', 'did not exist yet when the candidate was released', undefined]);
   assert.equal(then?.config.dependents[0]?.testCommand, 'npm run old');
   assert.deepEqual(now?.config.dependents.map(({ ref, skip }) => ref ?? skip), [undefined, undefined, undefined]);
+  // Someone who only has the results, such as a reader of the repository, still sees the right versions.
+  await rm(config.paths.stateDir, { recursive: true });
+  const shared = await nightRuns({ ...config, target: { ...config.target, candidateRef: 'other' } }, 'asof');
+  assert.deepEqual(shared.map(({ runId, config }) => [runId, config.target.candidateRef]),
+    [['asof-target-1', config.targets[0]?.candidateRef], ['asof-target-2', config.targets[1]?.candidateRef]]);
 });

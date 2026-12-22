@@ -8,7 +8,7 @@ import type { NetworkGuard } from '../state/network.js';
 import { runPath } from '../state/run-path.js';
 import { redact } from './agents.js';
 import { generateReport } from './herald.js';
-import { comparison, configPath, nightRuns, planNight, saveable, type SavedRun } from './night-runs.js';
+import { comparison, configPath, nightRuns, planNight, saveable, saveTarget, type SavedRun } from './night-runs.js';
 import { runCrew } from './pipeline.js';
 import { pruneRunVolumes } from '../runner/docker.js';
 
@@ -87,6 +87,7 @@ export async function runNight({ config, runId = `night-${randomUUID()}`, hours,
       }
       const entries = readRunLog(run.config.paths.runsDir, id);
       if (finished(entries)) { print(`${id}: already finished; skipped`); continue; }
+      await saveTarget(run);
       print(`${id}: ${run.config.target.baselineRef} → ${run.config.target.candidateRef}`);
       try {
         await crew({ ...run, network, observe: (log, queue) => { active = { runId: id, log, queue }; } });

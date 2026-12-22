@@ -2,7 +2,30 @@
 
 **Your tests pass. Whose don't?**
 
+[![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=vivekyarra_blastradius&metric=alert_status)](https://sonarcloud.io/project/overview?id=vivekyarra_blastradius)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=vivekyarra_blastradius&metric=coverage)](https://sonarcloud.io/project/overview?id=vivekyarra_blastradius)
+[![Bugs](https://sonarcloud.io/api/project_badges/measure?project=vivekyarra_blastradius&metric=bugs)](https://sonarcloud.io/project/overview?id=vivekyarra_blastradius)
+[![CI](https://github.com/vivekyarra/blastradius/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vivekyarra/blastradius/actions/workflows/ci.yml)
+
 BlastRadius tells a library maintainer which real projects a release will break, *before* it ships, and has a proven fix waiting by morning. It installs the candidate into the projects that depend on it, runs *their* tests, finds the commit to blame, has Tirion, Sonar's coding agent, write a fix, and only opens a pull request once the broken projects pass again.
+
+[![The morning report: shipping v5.7.0 would break 5 of 47 dependents, with both fixes proven](docs/morning-report.png)](runs/night-2026-12-22e-target-1/morning-report.md)
+
+*What the maintainer wakes up to: a real report from the run of 22 December 2026.*
+
+## See it in two minutes
+
+You need only Node.js 22.18+ and Git. No accounts, no Docker.
+
+```sh
+git clone https://github.com/vivekyarra/blastradius && cd blastradius
+npm ci && npm run build
+node dist/src/cli.js report night-2026-12-22e            # the morning reports, rebuilt from saved evidence
+node dist/src/cli.js log night-2026-12-22e-target-1      # every step of the night, with times
+npm test                                                 # includes a hard kill and resume
+```
+
+To run a night on your own library, go to [Setup](#setup).
 
 ## One wrong letter
 
@@ -80,7 +103,20 @@ flowchart LR
 | **Gatekeeper** | Runs the library's tests, then the broken projects, then the SonarQube quality gate. Any failure goes back to Tirion with the evidence. |
 | **Herald** | Writes a morning report from saved evidence only, including what went wrong. |
 
-Built on [Omega](https://docs.futureagi.com/docs/omega) for the workflow, checkpoints and agents, Tirion for the repairs, and SonarQube Cloud for the gate.
+## Tirion, SonarQube and Omega, working on each other's output
+
+**Tirion writes. SonarQube and the broken projects judge. Omega keeps the night moving.** None of them can finish the job alone: a fix counts only when all three agree.
+
+| Tool | What it does here | Where to see it |
+| --- | --- | --- |
+| **Tirion**, headless | Writes every library fix, from the failure, the guilty commit and the code of the projects that broke | [prompt](runs/night-2026-12-22e-target-1/fixer/ffb024abe11b4a5c-attempt1.prompt.md) and [session receipt](runs/night-2026-12-22e-target-1/fixer/ffb024abe11b4a5c-attempt1.json) |
+| **SonarQube Cloud** | Checks each fix on its pull request. Its issues go straight back to Tirion as the next instruction | [gate result](runs/night-2026-12-22e-target-1/fixer/ffb024abe11b4a5c-gate1.json), [`gatekeeper.ts`](src/crew/gatekeeper.ts) |
+| **Omega workflow** | Runs the seven phases and saves a checkpoint after each one, so a killed night continues where it stopped | [`pipeline.ts`](src/crew/pipeline.ts) |
+| **Omega work queue** | Leases each project to a worker, retries it, and keeps finished results through a crash | [`job-queue.ts`](src/state/job-queue.ts) |
+| **Omega agents** | The Judge decides whose fault a break is; a planner briefs Tirion | [`judge.ts`](src/crew/judge.ts), [verdict](runs/night-2026-12-22e-target-1/judge/f8c0c4a597a9b5f0.json) |
+| **Omega sub-agent and sandbox** | Starts Tirion as a sub-agent, with a clean environment and a time limit | [`tirion-worker.ts`](src/crew/tirion-worker.ts) |
+
+The same loop built BlastRadius itself. SonarQube's coverage data showed which lines had no tests, and Tirion read it through the SonarQube MCP server and wrote them: `retest.ts` went from 70.6% to 100%.
 
 ## Why passing tests is not enough
 

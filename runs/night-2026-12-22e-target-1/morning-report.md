@@ -1,9 +1,19 @@
 # Shipping v5.7.0 would break 5 of 47 dependents (157,110,536 weekly downloads)
 
+**5** projects break · **47** projects compared · **2 of 2** fixes proven · **2 h 14 min** run time · **0** restarts
+
+| Broken project | On v5.6.0 | On v5.7.0 | With the fix | Fix |
+| --- | --- | --- | --- | --- |
+| @aws-sdk/xml-builder | passes 2 of 2 | fails 3 of 3 | passes | [PR #8](https://github.com/vivekyarra/fast-xml-parser/pull/8) |
+| @salesforce/agents | passes 2 of 2 | fails 3 of 3 | passes | [PR #7](https://github.com/vivekyarra/fast-xml-parser/pull/7) |
+| @salesforce/packaging | passes 2 of 2 | fails 3 of 3 | passes | [PR #7](https://github.com/vivekyarra/fast-xml-parser/pull/7) |
+| @salesforce/source-deploy-retrieve | passes 2 of 2 | fails 3 of 3 | passes | [PR #7](https://github.com/vivekyarra/fast-xml-parser/pull/7) |
+| @salesforce/source-tracking | passes 2 of 2 | fails 3 of 3 | passes | [PR #7](https://github.com/vivekyarra/fast-xml-parser/pull/7) |
+
 ## Needs you
 
-- [fix PR #7](https://github.com/vivekyarra/fast-xml-parser/pull/7) — Break 1 (4 projects); proven on real projects, awaiting human approval per approvals.json
-- [fix PR #8](https://github.com/vivekyarra/fast-xml-parser/pull/8) — Break 2 (@aws-sdk/xml-builder); proven on real projects, awaiting human approval per approvals.json
+- [fix PR #7](https://github.com/vivekyarra/fast-xml-parser/pull/7) — Break 1 (4 projects); proven on real projects, ready for your review
+- [fix PR #8](https://github.com/vivekyarra/fast-xml-parser/pull/8) — Break 2 (@aws-sdk/xml-builder); proven on real projects, ready for your review
 - See “What went wrong tonight” for exclusions and failures.
 
 ## Breaks found

@@ -1,0 +1,41 @@
+{
+  "@testomatio/reporter": {
+    "passed": 465,
+    "known": 10
+  },
+  "react-xml-viewer": {
+    "passed": 8,
+    "known": 1
+  },
+  "@rowanmanning/feed-parser": {
+    "passed": 1411,
+    "known": 2
+  },
+  "sitemapper": {
+    "passed": 69,
+    "known": 2
+  },
+  "amazon-sp-api": null,
+  "@salesforce/plugin-agent": {
+    "passed": 425,
+    "known": 1
+  },
+  "@vivliostyle/cli": {
+    "passed": 159,
+    "known": 11
+  },
+  "@techspokes/typescript-wsdl-client": {
+    "passed": 383,
+    "known": 1
+  },
+  "@juspay/neurolink": null,
+  "@camunda8/sdk": {
+    "passed": 141,
+    "known": 1
+  },
+  "ringcentral-web-phone": null,
+  "snowflake-sdk": {
+    "passed": 1035,
+    "known": 10
+  }
+}

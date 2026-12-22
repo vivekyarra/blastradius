@@ -1,0 +1,31 @@
+{
+  "@testomatio/reporter": {
+    "passed": 631,
+    "known": 56
+  },
+  "react-xml-viewer": {
+    "passed": 8,
+    "known": 1
+  },
+  "sitemapper": {
+    "passed": 70,
+    "known": 2
+  },
+  "@tangle-network/agent-app": {
+    "passed": 9430,
+    "known": 5
+  },
+  "amazon-sp-api": null,
+  "@cyanheads/mcp-ts-core": null,
+  "@mobilenext/mobile-mcp": null,
+  "@vivliostyle/cli": {
+    "passed": 655,
+    "known": 11
+  },
+  "@dangahagan/weather-mcp": null,
+  "ringcentral-web-phone": null,
+  "snowflake-sdk": {
+    "passed": 1237,
+    "known": 10
+  }
+}

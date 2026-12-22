@@ -1,3 +1,4 @@
+import { readdir } from 'node:fs/promises';
 import type { Config } from '../config.js';
 import { exists, readJson, writeJsonAtomic } from '../state/atomic.js';
 import { readRunLog } from '../state/run-log.js';
@@ -43,10 +44,32 @@ export function comparison(plan: NightPlan, runId: string, index: number, token:
   return { config: { ...config, dependents, target }, runId };
 }
 
+type SharedRun = { target: Pick<Config['target'], 'npmName' | 'repoUrl' | 'baselineRef' | 'candidateRef'>; projects: Config['dependents'] };
+const targetPath = (config: Config, id: string) => runPath(config.paths.runsDir, id, 'target.json');
+
+/** Keep the compared versions and project links with the results, so a copied or committed run still reports on the right ones. */
+export async function saveTarget({ config, runId }: ReportRun): Promise<void> {
+  const { npmName, repoUrl, baselineRef, candidateRef } = config.target;
+  const projects = config.dependents.map((dependent) => ({ npmName: dependent.npmName, repoUrl: dependent.repoUrl }));
+  await writeJsonAtomic(targetPath(config, runId), { target: { npmName, repoUrl, baselineRef, candidateRef }, projects } satisfies SharedRun, 2);
+}
+
+/** Rebuild the list of comparisons from their results when the working state is not there. */
+async function sharedRuns(config: Config, id: string): Promise<ReportRun[]> {
+  const prefix = `${id}-target-`;
+  const names = await exists(runPath(config.paths.runsDir, id)) ? [] : await readdir(config.paths.runsDir).catch(() => []);
+  const number = (name: string) => Number(name.slice(prefix.length));
+  const ids = names.filter((name) => name.startsWith(prefix) && Number.isInteger(number(name))).sort((a, b) => number(a) - number(b));
+  return Promise.all((ids.length ? ids : [id]).map(async (runId) => {
+    const shared = await readJson<SharedRun>(targetPath(config, runId));
+    return { config: shared ? { ...config, target: { ...config.target, ...shared.target }, dependents: shared.projects } : config, runId };
+  }));
+}
+
 export async function nightRuns(config: Config, id: string): Promise<ReportRun[]> {
   const plan = await readJson<NightPlan>(planPath(config, id));
   const token = config.sonar.token;
   if (plan) return plan.ids.map((runId, index) => comparison(plan, runId, index, token));
   const child = await readJson<SavedRun>(configPath(config, id));
-  return [{ config: child ? withToken(child.config, token) : config, runId: id }];
+  return child ? [{ config: withToken(child.config, token), runId: id }] : sharedRuns(config, id);
 }
