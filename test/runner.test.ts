@@ -31,7 +31,8 @@ test('verdict classification excludes broken baselines and checks every rerun', 
   const cases: [SandboxResult['status'][], SandboxResult['status'][], Verdict][] = [
     [['pass'], ['pass'], 'compatible'], [['pass', 'pass'], ['fail', 'fail'], 'newly-broken'],
     [['fail', 'fail'], ['fail'], 'baseline-broken'], [['fail', 'fail'], ['pass'], 'baseline-broken'], [['fail', 'pass'], ['pass'], 'flaky'],
-    [['pass', 'fail'], ['fail', 'fail'], 'flaky'], [['pass', 'pass'], ['fail', 'pass'], 'flaky'],
+    [['pass', 'fail'], ['fail', 'fail'], 'flaky'], [['pass', 'fail', 'pass'], ['fail', 'fail', 'fail'], 'newly-broken'],
+    [['pass', 'fail', 'fail'], ['fail', 'fail', 'fail'], 'flaky'], [['pass', 'fail', 'pass'], ['fail', 'pass', 'fail'], 'flaky'], [['pass', 'pass'], ['fail', 'pass'], 'flaky'],
     [['pass'], ['timeout'], 'timeout'], [['timeout'], [], 'timeout'], [['infra-error'], ['pass'], 'infra-error'],
     [['pass'], [], 'infra-error'], [[], ['fail'], 'infra-error'],
   ];
@@ -582,4 +583,27 @@ test('a trial that only replays cached results is never accepted as a pass', asy
   });
   assert.equal(result.verdict, 'infra-error');
   assert.match(result.error ?? '', /replayed cached results/);
+});
+
+test('a third baseline run decides when one baseline rerun fails and the candidate always fails', async (t) => {
+  const root = await temp(t);
+  const config = await fixtureConfig(root);
+  const tarball = join(root, 'fixture.tgz');
+  await writeFile(tarball, 'fixture');
+  for (const [third, expected] of [['pass', 'newly-broken'], ['fail', 'flaky']] as const) {
+    const runId = `tiebreak-${third}`;
+    const steps: string[] = [];
+    const result = await runDependent({ config, runId, log: new RunLog(config.paths.runsDir, runId),
+      dependent: { npmName: 'fixture', repoUrl: 'https://github.com/fixture/repo' }, tarballs: { baseline: tarball, candidate: tarball },
+      async runGit(workspace, ...args) { if (args[0] === 'checkout') await mkdir(workspace, { recursive: true }); return 'commit'; },
+      sandbox: { async run({ logPath }) {
+        const step = basename(logPath, '.log');
+        steps.push(step);
+        const fails = step.startsWith('candidate-') || step === 'baseline-2' || (step === 'baseline-3' && third === 'fail');
+        return fails ? { ...pass, status: 'fail', exitCode: 1 } : pass;
+      }, async removeVolume() { /* fixture */ } },
+    });
+    assert.equal(result.verdict, expected);
+    assert.deepEqual(steps.slice(-3), ['inject-baseline-2', 'baseline-2', 'baseline-3']);
+  }
 });

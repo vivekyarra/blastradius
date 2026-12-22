@@ -33,7 +33,11 @@ export function classifyVerdict(baseline: readonly SandboxResult['status'][], ca
   if (all.includes('timeout')) return 'timeout';
   if (baseline.length === 0 || candidate.length === 0 || all.includes('infra-error')) return 'infra-error';
   if (baseline.every((status) => status === 'fail')) return 'baseline-broken';
-  if (baseline.includes('fail') || (candidate.includes('pass') && candidate.includes('fail'))) return 'flaky';
+  // A candidate that fails every run is a break when the baseline passes most of its runs; anything less certain is flaky.
+  const passes = baseline.filter((status) => status === 'pass').length;
+  const baselineHolds = passes === baseline.length || (passes >= 2 && passes > baseline.length - passes);
+  const candidateMixed = candidate.includes('pass') && candidate.includes('fail');
+  if (candidateMixed || (baseline.includes('fail') && !(baselineHolds && candidate.includes('fail')))) return 'flaky';
   return candidate.includes('fail') ? 'newly-broken' : 'compatible';
 }
 
@@ -231,6 +235,8 @@ export async function runDependent(options: WorkspaceOptions & {
     if (result.baseline[0]?.status === 'pass' && result.candidate[0]?.status === 'fail') {
       for (let i = 0; i < config.runner.flakeReruns; i++) await trial('candidate', false);
       await trial('baseline', true);
+      // One slow or networked test must not hide a break the candidate shows every time: a third baseline run decides.
+      if (result.baseline.at(-1)?.status === 'fail' && result.candidate.every(({ status }) => status === 'fail')) await trial('baseline', false);
     }
     result.verdict = classifyVerdict(result.baseline.map(({ status }) => status), result.candidate.map(({ status }) => status));
     if (retainInstall && ['newly-broken', 'compatible'].includes(result.verdict)) {
