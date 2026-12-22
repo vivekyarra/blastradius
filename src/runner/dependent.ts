@@ -126,8 +126,8 @@ for dir in ${directories}; do
   elif [[ -e "$dir/yarn.lock" ]]; then
     cd -- "$dir"
     if grep -Fq '# yarn lockfile v1' yarn.lock; then
-      corepack yarn install --frozen-lockfile || { echo 'blastradius: yarn lockfile out of date; installing without --frozen-lockfile' >&2
-        corepack yarn install --non-interactive; }
+      corepack yarn install --frozen-lockfile --mutex file:/cache/yarn.mutex || { echo 'blastradius: yarn lockfile out of date; installing without --frozen-lockfile' >&2
+        corepack yarn install --non-interactive --mutex file:/cache/yarn.mutex; }
     else
       YARN_NODE_LINKER=node-modules corepack yarn install --immutable || { echo 'blastradius: yarn lockfile out of date; installing without --immutable' >&2
         YARN_ENABLE_IMMUTABLE_INSTALLS=false YARN_NODE_LINKER=node-modules corepack yarn install; }

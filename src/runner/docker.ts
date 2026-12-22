@@ -138,6 +138,12 @@ const sandboxEnv = ['CI=true', 'COREPACK_ENABLE_DOWNLOAD_PROMPT=0', 'COREPACK_EN
   // Task runners key results on sources and lockfiles, so a swapped library looks unchanged. Never replay a result.
   'TURBO_FORCE=true', 'WIREIT_CACHE=none', 'NX_SKIP_NX_CACHE=true', 'NX_DAEMON=false'].flatMap((pair) => ['--env', pair]);
 
+// Downloads are shared by every job and comparison, so a slow connection fetches each package once. Package managers
+// verify what they read from these stores against the lockfile. The volume carries no run label, so it is never pruned.
+const cacheVolume = 'blastradius-cache';
+const cacheEnv = ['npm_config_cache=/cache/npm', 'npm_config_store_dir=/cache/pnpm', 'pnpm_config_store_dir=/cache/pnpm', 'YARN_CACHE_FOLDER=/cache/yarn',
+  'YARN_GLOBAL_FOLDER=/cache/yarn-berry', 'BUN_INSTALL_CACHE_DIR=/cache/bun', 'COREPACK_HOME=/cache/corepack'].flatMap((pair) => ['--env', pair]);
+
 // Put pnpm and yarn shims on PATH so lifecycle scripts like `pnpm run build` resolve inside installs and tests.
 const corepackShims = 'if command -v corepack >/dev/null; then mkdir -p /tmp/br-bin && corepack enable --install-directory /tmp/br-bin >/dev/null 2>&1 || true; fi; export PATH="/tmp/br-bin:$PATH"';
 
@@ -152,12 +158,12 @@ function dockerRunArgs(name: string, image: string, request: SandboxRequest, cpu
   const ownership = user === undefined ? [] : ['--user', volume === undefined ? user : '0:0', '--env', 'HOME=/tmp'];
   const mounts = volume === undefined ? ['--mount', bindMount(workspace, '/work')] : [
     '--mount', `type=volume,source=${volumeName(volume)},target=/work`, '--mount', bindMount(workspace, '/host'),
-    '--env', 'BLASTRADIUS_HOST=/host',
+    '--env', 'BLASTRADIUS_HOST=/host', '--mount', `type=volume,source=${cacheVolume},target=/cache`, ...cacheEnv,
   ];
   let script = `${corepackShims}\n${volume === undefined ? command : volumeScript(command, workdir, syncPaths)}`;
   if (volume !== undefined && user !== undefined) {
     // Named volumes start owned by root. Only bootstrap ownership as root, then sync and run as the host user.
-    script = `chown -- ${user} /work\nexec setpriv --reuid ${uid} --regid ${gid} --clear-groups bash -ec ${shellQuote(script)}`;
+    script = `chown -- ${user} /work /cache\nexec setpriv --reuid ${uid} --regid ${gid} --clear-groups bash -ec ${shellQuote(script)}`;
   }
   return ['run', '--rm', '--init', '--name', name, '--cpus', String(cpus), '--memory', '4g', '--pids-limit', '4096',
     ...ownership, ...sandboxEnv, '--security-opt', 'no-new-privileges', ...mounts, '--workdir', volume === undefined ? workdir : '/work', image,

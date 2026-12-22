@@ -25,6 +25,8 @@ const sandboxEnv = ['CI=true', 'COREPACK_ENABLE_DOWNLOAD_PROMPT=0', 'COREPACK_EN
   'npm_config_fund=false', 'npm_config_audit=false',
   'TURBO_FORCE=true', 'WIREIT_CACHE=none', 'NX_SKIP_NX_CACHE=true', 'NX_DAEMON=false'].flatMap((pair) => ['--env', pair]);
 const shims = 'if command -v corepack >/dev/null; then mkdir -p /tmp/br-bin && corepack enable --install-directory /tmp/br-bin >/dev/null 2>&1 || true; fi; export PATH="/tmp/br-bin:$PATH"';
+const cacheEnv = ['npm_config_cache=/cache/npm', 'npm_config_store_dir=/cache/pnpm', 'pnpm_config_store_dir=/cache/pnpm', 'YARN_CACHE_FOLDER=/cache/yarn',
+  'YARN_GLOBAL_FOLDER=/cache/yarn-berry', 'BUN_INSTALL_CACHE_DIR=/cache/bun', 'COREPACK_HOME=/cache/corepack'].flatMap((pair) => ['--env', pair]);
 const pass: SandboxResult = { status: 'pass', exitCode: 0, durationMs: 5, logTail: ['fixture test'] };
 
 test('verdict classification excludes broken baselines and checks every rerun', () => {
@@ -176,12 +178,12 @@ test('Docker creates labelled volumes, syncs before changing directory and remov
   const user = dockerUser() ?? '1000:1000';
   // The shims run as the unprivileged user, inside setpriv, so their PATH reaches the dependent's commands.
   const script = `${shims}\ncp -a /host/. /work/\ncd -- '/work/packages/pkg'\nnpm test`;
-  const expected = user ? `chown -- ${user} /work\nexec setpriv --reuid ${process.getuid?.() ?? 1000} --regid ${process.getgid?.() ?? 1000} --clear-groups bash -ec '${script.replaceAll("'", "'\\''")}'` : script;
+  const expected = user ? `chown -- ${user} /work /cache\nexec setpriv --reuid ${process.getuid?.() ?? 1000} --regid ${process.getgid?.() ?? 1000} --clear-groups bash -ec '${script.replaceAll("'", "'\\''")}'` : script;
   assert.deepEqual(run, [
     'run', '--rm', '--init', '--name', name, '--cpus', '2', '--memory', '4g', '--pids-limit', '4096',
     ...(user ? ['--user', '0:0', '--env', 'HOME=/tmp'] : []), ...sandboxEnv, '--security-opt', 'no-new-privileges',
     '--mount', `type=volume,source=${volume},target=/work`, '--mount', `type=bind,"source=${resolve(workspace)}",target=/host`,
-    '--env', 'BLASTRADIUS_HOST=/host', '--workdir', '/work', 'node:22-bookworm',
+    '--env', 'BLASTRADIUS_HOST=/host', '--mount', 'type=volume,source=blastradius-cache,target=/cache', ...cacheEnv, '--workdir', '/work', 'node:22-bookworm',
     'timeout', '--signal=KILL', '35s', 'bash', '-ec', expected,
   ]);
   assert.deepEqual(remove, ['rm', '-f', name]);
@@ -389,7 +391,7 @@ test('dependent checks locks in the volume and removes the volume even when test
         for (const part of ['package-lock.json', 'npm-shrinkwrap.json', 'npm ci', 'pnpm-lock.yaml', 'corepack pnpm install --frozen-lockfile',
           'yarn.lock', '# yarn lockfile v1', 'corepack yarn install --frozen-lockfile', 'YARN_NODE_LINKER=node-modules corepack yarn install --immutable',
           // A stale lockfile falls back to a normal install, as npm ci does, instead of failing the dependent.
-          'corepack pnpm install --no-frozen-lockfile', 'corepack yarn install --non-interactive',
+          'corepack pnpm install --no-frozen-lockfile', 'corepack yarn install --non-interactive --mutex file:/cache/yarn.mutex',
           'YARN_ENABLE_IMMUTABLE_INSTALLS=false YARN_NODE_LINKER=node-modules corepack yarn install;']) {
           assert.ok(command.includes(part), part);
         }
