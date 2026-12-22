@@ -58,7 +58,8 @@
     {
       "npmName": "@allurereport/reader",
       "repoUrl": "https://github.com/allure-framework/allure3",
-      "buildTimeoutSeconds": 1800
+      "buildTimeoutSeconds": 1800,
+      "testCommand": "export YARN_NODE_LINKER=node-modules; yarn workspaces foreach -Rpt --from @allurereport/reader run build && yarn workspace @allurereport/reader run test"
     },
     {
       "npmName": "@salesforce/source-deploy-retrieve",
