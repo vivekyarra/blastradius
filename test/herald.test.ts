@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { emptyGate } from '../src/crew/gatekeeper.js';
-import { generateReport, plainText, verdictSummary } from '../src/crew/herald.js';
+import { generateReport, verdictSummary } from '../src/crew/herald.js';
+import { plainText } from '../src/text.js';
 import { writeJsonAtomic } from '../src/state/atomic.js';
 import { fixtureConfig } from './fixtures/crew.js';
 

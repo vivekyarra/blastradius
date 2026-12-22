@@ -241,3 +241,11 @@ test('model resolution prefers the Omega binding and only falls back to the envi
   await assert.rejects(resolveOpenAI('gpt-4o-mini', { OMEGA_HOME: dir }), /No usable Omega OpenAI login/);
   await assert.rejects(omegaAgent('test', async () => scriptedModel({ turns: [() => { throw new Error('provider failed'); }] }))('probe', 'Test', 'Test'), /request failed/);
 });
+
+test('the same TypeScript error forms one cluster whatever format or colours the runner prints', () => {
+  const plain = member('plain', 1, ["node_modules/lib/x.d.cts(732,1): error TS1435: Unknown keyword or identifier. Did you mean 'declare'?"]);
+  const pretty = member('pretty', 1, ["\u001b[96mnode_modules/lib/x.d.cts\u001b[0m:\u001b[93m732\u001b[0m:\u001b[93m1\u001b[0m - \u001b[91merror\u001b[0m\u001b[90m TS1435: \u001b[0mUnknown keyword or identifier. Did you mean 'declare'?", '\u274c 1 script failed.']);
+  assert.equal(failureSignature(pretty), failureSignature(plain));
+  assert.deepEqual(clusterFailures([plain, pretty]).map(({ members }) => members.length), [2]);
+  assert.match(failureSignature(member('vitest', 1, ["\u001b[31m\u001b[1mError\u001b[22m: Invalid character '#' in entity name\u001b[39m"])), /^error: invalid character/);
+});

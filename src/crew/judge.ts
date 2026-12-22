@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { libraryPacker, type CommitDetails } from '../library/packer.js';
 import type { DependentResult } from '../runner/dependent.js';
 import { dockerSandbox } from '../runner/docker.js';
+import { stripColours } from '../text.js';
 import { omegaAgent, parseAgentJson, redact, type CrewAgent } from './agents.js';
 import { artifact, builds, checkpoint, matrixResults } from './artifacts.js';
 import type { PhaseHandlers } from './pipeline.js';
@@ -46,7 +47,8 @@ function frameFunction(frame: string): string | undefined {
 }
 
 export function failureSignature(result: DependentResult): string {
-  const lines = result.candidate.find(({ status }) => status === 'fail')?.logTail ?? [];
+  // Colour codes inside a message would split one failure into several clusters, and so into several fixes.
+  const lines = (result.candidate.find(({ status }) => status === 'fail')?.logTail ?? []).map(stripColours);
   const message = lines.map((line) => errorLine.exec(line)?.[0]).find(Boolean)
     ?? lines.find((line) => /\b(?:fail(?:ed)?|not ok|expected)\b/i.test(line)) ?? result.error ?? 'Unknown failure';
   const frame = lines.find((line) => /^\s*at\s+/.test(line) && !/(?:node:|node_modules|<anonymous>)/.test(line));
@@ -109,7 +111,7 @@ export async function judgeGroup(group: FailureGroup, input: string, agent: Crew
 }
 
 const duration = (member: DependentResult) => Math.min(...member.candidate.filter(({ status }) => status === 'fail').map(({ durationMs }) => durationMs));
-const tail = (lines: string[] = []) => lines.slice(-40).map((line) => redact(line.slice(-400)));
+const tail = (lines: string[] = []) => lines.slice(-40).map((line) => redact(stripColours(line).slice(-400)));
 
 type CommitReader = (context: Parameters<PhaseHandlers['judge']>[0]) => Promise<CommitDetails[]>;
 const readCommits: CommitReader = async ({ config, runId }) => {

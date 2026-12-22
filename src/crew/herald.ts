@@ -4,6 +4,7 @@ import { DEFAULT_LIBRARY_PROJECT } from '../config.js';
 import type { DependentResult, Verdict } from '../runner/dependent.js';
 import { isMissingFile, readJson, writeTextAtomic } from '../state/atomic.js';
 import { readRunLog, type LogEntry } from '../state/run-log.js';
+import { plainText } from '../text.js';
 import { redact } from './agents.js';
 import { artifact, checkpoint, matrixResults } from './artifacts.js';
 import type { BisectedCluster } from './bisect.js';
@@ -243,8 +244,6 @@ function sections(run: ReportRun, data: Facts): Section[] {
   ];
 }
 
-// Test runners colour their output; drop whole escape sequences, not just the invisible ESC byte.
-export const plainText = (text: string) => text.replace(/\u001b\[[\d;?]*[A-Za-z]/g, '').replace(/[\u0000-\u001f\u007f]/g, ' ');
 const safeText = (text: string) => plainText(redact(text));
 const md = (text: string) => safeText(text).replace(/[\\`*[\]<>_]/g, '\\$&');
 const html = (text: string) => safeText(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');

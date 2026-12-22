@@ -5,6 +5,7 @@ import type { Config, Dependent } from '../config.js';
 import { git, type Git } from '../library/git.js';
 import type { RunLog } from '../state/run-log.js';
 import { runPath } from '../state/run-path.js';
+import { stripColours } from '../text.js';
 import { shellQuote, workspaceVolume, type SandboxResult, type SandboxRunner } from './docker.js';
 import { inside } from './injector.js';
 import { readJson, writeJsonAtomic } from '../state/atomic.js';
@@ -172,7 +173,7 @@ const purgeCaches = `find /work -name .git -prune -o -type d \\( -name .wireit -
 
 /** True when a task runner reported that it only replayed earlier results instead of running anything. */
 export function replayedFromCache(lines: readonly string[]): boolean {
-  return lines.some((line) => /FULL TURBO|\bRan 0 scripts and skipped [1-9]/.test(line.replace(/\u001b\[[\d;]*m/g, '')));
+  return lines.some((line) => /FULL TURBO|\bRan 0 scripts and skipped [1-9]/.test(stripColours(line)));
 }
 
 function workName(npmName: string): string {
