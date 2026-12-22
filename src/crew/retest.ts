@@ -1,5 +1,5 @@
 import { libraryPacker } from '../library/packer.js';
-import { retestDependent } from '../runner/dependent.js';
+import { retestDependent, showsNetworkTrouble } from '../runner/dependent.js';
 import { dockerSandbox, type SandboxResult } from '../runner/docker.js';
 import { shielded } from '../state/network.js';
 import { matrixResults } from './artifacts.js';
@@ -18,7 +18,7 @@ export function dependentRetester(context: PhaseContext): (dependent: string, sh
     if (!dependent || typeof pinned !== 'string') throw new Error(`Missing matrix checkout for ${npmName}`);
     const { tarball } = await packer.packAt(sha);
     const result = await shielded(network, () => retestDependent({ config, runId, dependent, sandbox, commit: pinned, tarball, step }),
-      ({ status }) => status === 'pass');
+      ({ status, logTail }) => status === 'pass' || (status === 'fail' && !showsNetworkTrouble(logTail)));
     const [phase] = step.split('-', 1);
     context.log.append({ agent: 'runner', phase: phase === 'bisect' || phase === 'fix' ? phase : 'verify',
       event: 'retest.executed', item: npmName, detail: result.status });

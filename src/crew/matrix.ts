@@ -1,7 +1,7 @@
 import type { JsonValue } from '@future-agi/omega-core';
 import { dependentSchema } from '../config.js';
 import { libraryPacker, type PackedLibrary } from '../library/packer.js';
-import { runDependent } from '../runner/dependent.js';
+import { networkSuspect, runDependent } from '../runner/dependent.js';
 import { dockerSandbox } from '../runner/docker.js';
 import { readJson, writeJsonAtomic } from '../state/atomic.js';
 import { shielded } from '../state/network.js';
@@ -56,9 +56,9 @@ export function matrixPhase(run = runDependent, makeSandbox = dockerSandbox, mak
         let result: JsonValue;
         try {
           const dependent = dependentSchema.parse(lease.item.payload);
-          // Only a compatible result cannot be the outage's doing.
+          // A decisive result with no sign of network trouble stands, even if the connection dropped meanwhile.
           result = await shielded(network, () => run({ config, runId, log, sandbox, tarballs, dependent, retainInstall: true }),
-            ({ verdict }) => verdict === 'compatible');
+            (outcome) => !networkSuspect(outcome));
         } catch (error) {
           if (renewalError !== undefined) throw renewalError;
           const item = queue.fail(lease, error);

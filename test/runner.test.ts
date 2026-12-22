@@ -8,7 +8,7 @@ import { test, type TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { git } from '../src/library/git.js';
 import { libraryPacker } from '../src/library/packer.js';
-import { BUILD_FAILED_EXIT, classifyVerdict, installCommand, replayedFromCache, retestDependent, runDependent, testCommandFor, type Verdict } from '../src/runner/dependent.js';
+import { BUILD_FAILED_EXIT, classifyVerdict, installCommand, networkSuspect, replayedFromCache, retestDependent, runDependent, testCommandFor, type Verdict } from '../src/runner/dependent.js';
 import { createDockerCommand, dockerSandbox, pruneRunVolumes, resolveDockerExecutable, type SandboxResult } from '../src/runner/docker.js';
 import { findInstalledCopies, injectPackage } from '../src/runner/injector.js';
 import { readRunLog, RunLog } from '../src/state/run-log.js';
@@ -658,4 +658,14 @@ test('a candidate that stops building is a break even when the baseline tests al
     retestExit = BUILD_FAILED_EXIT;
     assert.equal((await retest()).status, 'fail');
   }
+});
+
+test('only results a dropped connection could have caused are suspect', () => {
+  const result = (verdict: Verdict, logTail: string[] = []) => ({ npmName: 'x', commit: 'c', baseline: [{ ...pass, logTail }], candidate: [], verdict });
+  for (const verdict of ['infra-error', 'timeout', 'install-failed', 'unavailable'] as const) assert.ok(networkSuspect(result(verdict)));
+  for (const verdict of ['newly-broken', 'baseline-broken', 'flaky'] as const) {
+    assert.ok(!networkSuspect(result(verdict, ['AssertionError: 1 !== 2'])));
+    assert.ok(networkSuspect(result(verdict, ['Error: getaddrinfo ENOTFOUND example.com'])));
+  }
+  assert.ok(!networkSuspect(result('compatible', ['retried after ECONNRESET'])));
 });

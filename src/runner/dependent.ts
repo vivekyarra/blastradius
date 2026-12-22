@@ -25,7 +25,7 @@ export class DependentSetupError extends Error {
 
 /** Exit code the injector uses when the dependent has no installed copy of the target package. */
 export const NOT_A_DEPENDENT_EXIT = 78;
-const transientNetwork = /\b(?:ECONNRESET|ETIMEDOUT|EAI_AGAIN|ECONNREFUSED|ENETUNREACH|EPIPE|socket hang up|network aborted)\b|\b(?:502|503|504) (?:Bad Gateway|Service Unavailable|Gateway Time-?out)\b/i;
+const transientNetwork = /\b(?:ECONNRESET|ETIMEDOUT|EAI_AGAIN|ECONNREFUSED|ENETUNREACH|EPIPE|ENOTFOUND|socket hang up|network aborted)\b|\b(?:502|503|504) (?:Bad Gateway|Service Unavailable|Gateway Time-?out)\b/i;
 /** The host ran out of something; retrying can succeed and the dependent is not at fault. */
 const machineFault = /Cannot allocate memory|No space left on device|\bENOMEM\b|\bENOSPC\b|Resource temporarily unavailable/i;
 const unreachableRepo = /could not read Username|Repository not found|Authentication failed|terminal prompts disabled|returned error: 40[134]/i;
@@ -39,6 +39,15 @@ export function buildBreak(baseline: readonly SandboxResult[], candidate: readon
   const buildFailed = ({ status, exitCode }: SandboxResult) => status === 'fail' && exitCode === BUILD_FAILED_EXIT;
   return baseline.length >= 2 && candidate.length >= 2 && candidate.every(buildFailed)
     && baseline.every((run) => (run.status === 'pass' || run.status === 'fail') && !buildFailed(run));
+}
+
+export const showsNetworkTrouble = (lines: readonly string[]) => transientNetwork.test(lines.join('\n'));
+
+/** Could a dropped connection have produced this result? */
+export function networkSuspect({ verdict, error, baseline, candidate }: DependentResult): boolean {
+  if (verdict === 'compatible') return false;
+  return ['infra-error', 'timeout', 'install-failed', 'unavailable'].includes(verdict)
+    || showsNetworkTrouble([error ?? '', ...[...baseline, ...candidate].flatMap(({ logTail }) => logTail)]);
 }
 
 export function classifyVerdict(baseline: readonly SandboxResult['status'][], candidate: readonly SandboxResult['status'][]): Verdict {
