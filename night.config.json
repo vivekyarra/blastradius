@@ -74,7 +74,8 @@
     },
     {
       "npmName": "deepthink-js",
-      "repoUrl": "https://github.com/crazystuffxyz/deepthink-js"
+      "repoUrl": "https://github.com/crazystuffxyz/deepthink-js",
+      "testCommand": "npm run build && npm run test:fast"
     },
     {
       "npmName": "commit-and-tag-version",
@@ -191,7 +192,8 @@
     },
     {
       "npmName": "lambda-live-debugger",
-      "repoUrl": "https://github.com/ServerlessLife/lambda-live-debugger"
+      "repoUrl": "https://github.com/ServerlessLife/lambda-live-debugger",
+      "testCommand": "npm run build"
     },
     {
       "npmName": "test-results-parser",
@@ -211,7 +213,8 @@
     },
     {
       "npmName": "@rowsncolumns/toolkit",
-      "repoUrl": "https://github.com/rowsncolumns/spreadsheet"
+      "repoUrl": "https://github.com/rowsncolumns/spreadsheet",
+      "skip": "its repository is private"
     },
     {
       "npmName": "@cyanheads/mcp-ts-core",
