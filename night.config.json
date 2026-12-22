@@ -62,7 +62,8 @@
     {
       "npmName": "@salesforce/source-deploy-retrieve",
       "repoUrl": "https://github.com/forcedotcom/source-deploy-retrieve",
-      "testTimeoutSeconds": 1800
+      "testTimeoutSeconds": 1800,
+      "testCommand": "yarn run build || exit 97; yarn run test:only"
     },
     {
       "npmName": "@lwc/eslint-plugin-lwc",
