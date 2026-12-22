@@ -134,7 +134,8 @@
     },
     {
       "npmName": "@metamask/snaps-utils",
-      "repoUrl": "https://github.com/MetaMask/snaps"
+      "repoUrl": "https://github.com/MetaMask/snaps",
+      "testCommand": "export YARN_NODE_LINKER=node-modules; yarn workspace @metamask/snaps-utils exec jest src/svg.test.ts --coverage=false --reporters=default"
     },
     {
       "npmName": "@ui5/mcp-server",
