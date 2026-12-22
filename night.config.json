@@ -46,7 +46,8 @@
     },
     {
       "npmName": "minio",
-      "repoUrl": "https://github.com/minio/minio-js"
+      "repoUrl": "https://github.com/minio/minio-js",
+      "testCommand": "npx mocha --no-config --exit -r dotenv/config -r source-map-support/register -r ./babel-register.js tests/unit/test.js"
     },
     {
       "npmName": "@langchain/community",
