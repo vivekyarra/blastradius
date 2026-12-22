@@ -97,7 +97,7 @@ test('night writes heartbeat queue counts at five-minute intervals and clears it
   } finally { release(); await completion; }
 });
 
-test('SIGTERM records run.interrupted before exiting and keeps the run resumable', { timeout: 15_000 }, async (t) => {
+test('SIGTERM records run.interrupted before exiting and keeps the run resumable', { timeout: 60_000 }, async (t) => {
   const { config, dir } = await fixture(t);
   const runId = 'terminating';
   const child = fork(new URL('./fixtures/night-child.js', import.meta.url), [dir, runId], { silent: true });

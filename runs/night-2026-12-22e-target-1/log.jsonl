@@ -1,0 +1,515 @@
+{"agent":"crew","phase":"run","event":"run.started","ts":"2026-12-22T10:09:41.090Z","runId":"night-2026-12-22e-target-1","seq":1}
+{"agent":"scout","phase":"scout","event":"started","ts":"2026-12-22T10:09:41.106Z","runId":"night-2026-12-22e-target-1","seq":2}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@aws-sdk/xml-builder","detail":155787137,"ts":"2026-12-22T10:09:41.680Z","runId":"night-2026-12-22e-target-1","seq":3}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"snowflake-sdk","detail":4342634,"ts":"2026-12-22T10:09:41.761Z","runId":"night-2026-12-22e-target-1","seq":4}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"just-bash","detail":3559691,"ts":"2026-12-22T10:09:41.836Z","runId":"night-2026-12-22e-target-1","seq":5}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"openapi-sampler","detail":3357942,"ts":"2026-12-22T10:09:41.923Z","runId":"night-2026-12-22e-target-1","seq":6}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"mailauth","detail":1673420,"ts":"2026-12-22T10:09:42.001Z","runId":"night-2026-12-22e-target-1","seq":7}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"promptfoo","detail":1156714,"ts":"2026-12-22T10:09:42.060Z","runId":"night-2026-12-22e-target-1","seq":8}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"minio","detail":1167907,"ts":"2026-12-22T10:09:42.126Z","runId":"night-2026-12-22e-target-1","seq":9}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@langchain/community","detail":927084,"ts":"2026-12-22T10:09:42.220Z","runId":"night-2026-12-22e-target-1","seq":10}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@allurereport/reader","detail":831075,"ts":"2026-12-22T10:09:42.288Z","runId":"night-2026-12-22e-target-1","seq":11}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@salesforce/source-deploy-retrieve","detail":547538,"ts":"2026-12-22T10:09:42.362Z","runId":"night-2026-12-22e-target-1","seq":12}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@lwc/eslint-plugin-lwc","detail":488513,"ts":"2026-12-22T10:09:42.447Z","runId":"night-2026-12-22e-target-1","seq":13}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@salesforce/source-tracking","detail":270515,"ts":"2026-12-22T10:09:42.554Z","runId":"night-2026-12-22e-target-1","seq":14}
+{"agent":"scout","phase":"scout","item":"deepthink-js","event":"dependent.skipped","detail":"did not exist yet when the candidate was released","ts":"2026-12-22T10:09:42.578Z","runId":"night-2026-12-22e-target-1","seq":15}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"commit-and-tag-version","detail":367348,"ts":"2026-12-22T10:09:42.640Z","runId":"night-2026-12-22e-target-1","seq":16}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"filestack-js","detail":384766,"ts":"2026-12-22T10:09:42.716Z","runId":"night-2026-12-22e-target-1","seq":17}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@salesforce/packaging","detail":254112,"ts":"2026-12-22T10:09:42.802Z","runId":"night-2026-12-22e-target-1","seq":18}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"webdav","detail":242320,"ts":"2026-12-22T10:09:42.876Z","runId":"night-2026-12-22e-target-1","seq":19}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@salesforce/agents","detail":251234,"ts":"2026-12-22T10:09:42.960Z","runId":"night-2026-12-22e-target-1","seq":20}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@salesforce/plugin-sobject","detail":208656,"ts":"2026-12-22T10:09:43.030Z","runId":"night-2026-12-22e-target-1","seq":21}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@asyncapi/modelina","detail":212552,"ts":"2026-12-22T10:09:43.141Z","runId":"night-2026-12-22e-target-1","seq":22}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@salesforce/plugin-agent","detail":205428,"ts":"2026-12-22T10:09:43.222Z","runId":"night-2026-12-22e-target-1","seq":23}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"sitemapper","detail":112787,"ts":"2026-12-22T10:09:43.305Z","runId":"night-2026-12-22e-target-1","seq":24}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"mdb-reader","detail":184991,"ts":"2026-12-22T10:09:43.391Z","runId":"night-2026-12-22e-target-1","seq":25}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@ui5/linter","detail":106641,"ts":"2026-12-22T10:09:43.467Z","runId":"night-2026-12-22e-target-1","seq":26}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"react-xml-viewer","detail":102202,"ts":"2026-12-22T10:09:43.537Z","runId":"night-2026-12-22e-target-1","seq":27}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@testomatio/reporter","detail":97918,"ts":"2026-12-22T10:09:43.600Z","runId":"night-2026-12-22e-target-1","seq":28}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@metamask/snaps-utils","detail":114958,"ts":"2026-12-22T10:09:43.666Z","runId":"night-2026-12-22e-target-1","seq":29}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@ui5/mcp-server","detail":74253,"ts":"2026-12-22T10:09:43.737Z","runId":"night-2026-12-22e-target-1","seq":30}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@mobilenext/mobile-mcp","detail":70896,"ts":"2026-12-22T10:09:43.821Z","runId":"night-2026-12-22e-target-1","seq":31}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"igir","detail":38748,"ts":"2026-12-22T10:09:43.885Z","runId":"night-2026-12-22e-target-1","seq":32}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@abaplint/core","detail":99784,"ts":"2026-12-22T10:09:43.951Z","runId":"night-2026-12-22e-target-1","seq":33}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"generator-jhipster","detail":49182,"ts":"2026-12-22T10:09:44.023Z","runId":"night-2026-12-22e-target-1","seq":34}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@statelyai/graph","detail":61246,"ts":"2026-12-22T10:09:44.101Z","runId":"night-2026-12-22e-target-1","seq":35}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"amazon-sp-api","detail":46452,"ts":"2026-12-22T10:09:44.185Z","runId":"night-2026-12-22e-target-1","seq":36}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"svglint","detail":23849,"ts":"2026-12-22T10:09:44.272Z","runId":"night-2026-12-22e-target-1","seq":37}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"lib-fints","detail":51251,"ts":"2026-12-22T10:09:44.356Z","runId":"night-2026-12-22e-target-1","seq":38}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"markdown-docx","detail":37005,"ts":"2026-12-22T10:09:44.419Z","runId":"night-2026-12-22e-target-1","seq":39}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@techspokes/typescript-wsdl-client","detail":30738,"ts":"2026-12-22T10:09:44.507Z","runId":"night-2026-12-22e-target-1","seq":40}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"ringcentral-web-phone","detail":72125,"ts":"2026-12-22T10:09:44.574Z","runId":"night-2026-12-22e-target-1","seq":41}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@salesforce/metadata-enrichment","detail":17202,"ts":"2026-12-22T10:09:44.649Z","runId":"night-2026-12-22e-target-1","seq":42}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"lambda-live-debugger","detail":16420,"ts":"2026-12-22T10:09:44.740Z","runId":"night-2026-12-22e-target-1","seq":43}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"test-results-parser","detail":null,"ts":"2026-12-22T10:09:44.810Z","runId":"night-2026-12-22e-target-1","seq":44}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"merge-cobertura","detail":null,"ts":"2026-12-22T10:09:44.983Z","runId":"night-2026-12-22e-target-1","seq":45}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"geostyler-sld-parser","detail":null,"ts":"2026-12-22T10:09:45.047Z","runId":"night-2026-12-22e-target-1","seq":46}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@jellybrick/dbus-next","detail":null,"ts":"2026-12-22T10:09:45.111Z","runId":"night-2026-12-22e-target-1","seq":47}
+{"agent":"scout","phase":"scout","item":"@rowsncolumns/toolkit","event":"dependent.skipped","detail":"its repository is private","ts":"2026-12-22T10:09:45.119Z","runId":"night-2026-12-22e-target-1","seq":48}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@cyanheads/mcp-ts-core","detail":null,"ts":"2026-12-22T10:09:45.192Z","runId":"night-2026-12-22e-target-1","seq":49}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@vivliostyle/cli","detail":null,"ts":"2026-12-22T10:09:45.251Z","runId":"night-2026-12-22e-target-1","seq":50}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"specmatic","detail":null,"ts":"2026-12-22T10:09:45.318Z","runId":"night-2026-12-22e-target-1","seq":51}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"sfdx-hardis","detail":null,"ts":"2026-12-22T10:09:45.401Z","runId":"night-2026-12-22e-target-1","seq":52}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@rowanmanning/feed-parser","detail":null,"ts":"2026-12-22T10:09:45.461Z","runId":"night-2026-12-22e-target-1","seq":53}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@dangahagan/weather-mcp","detail":null,"ts":"2026-12-22T10:09:45.532Z","runId":"night-2026-12-22e-target-1","seq":54}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@camunda8/sdk","detail":null,"ts":"2026-12-22T10:09:45.599Z","runId":"night-2026-12-22e-target-1","seq":55}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@faustwp/core","detail":null,"ts":"2026-12-22T10:09:45.671Z","runId":"night-2026-12-22e-target-1","seq":56}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@dicebear/converter","detail":null,"ts":"2026-12-22T10:09:45.741Z","runId":"night-2026-12-22e-target-1","seq":57}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@juspay/neurolink","detail":null,"ts":"2026-12-22T10:09:45.817Z","runId":"night-2026-12-22e-target-1","seq":58}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"ebay-api","detail":null,"ts":"2026-12-22T10:09:45.876Z","runId":"night-2026-12-22e-target-1","seq":59}
+{"agent":"scout","phase":"scout","item":"@tangle-network/agent-app","event":"dependent.skipped","detail":"did not exist yet when the candidate was released","ts":"2026-12-22T10:09:45.889Z","runId":"night-2026-12-22e-target-1","seq":60}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"@better-upload/server","detail":null,"ts":"2026-12-22T10:09:45.956Z","runId":"night-2026-12-22e-target-1","seq":61}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"apigeelint","detail":null,"ts":"2026-12-22T10:09:46.027Z","runId":"night-2026-12-22e-target-1","seq":62}
+{"agent":"scout","phase":"scout","event":"downloads.weekly","item":"geostyler-qgis-parser","detail":null,"ts":"2026-12-22T10:09:46.108Z","runId":"night-2026-12-22e-target-1","seq":63}
+{"agent":"scout","phase":"scout","event":"finished","ts":"2026-12-22T10:09:46.127Z","runId":"night-2026-12-22e-target-1","seq":64}
+{"agent":"runner","phase":"matrix","event":"started","ts":"2026-12-22T10:09:46.136Z","runId":"night-2026-12-22e-target-1","seq":65}
+{"agent":"runner","phase":"matrix","item":"@aws-sdk/xml-builder","event":"job.started","ts":"2026-12-22T10:09:48.850Z","runId":"night-2026-12-22e-target-1","seq":66}
+{"agent":"runner","phase":"matrix","item":"snowflake-sdk","event":"job.started","ts":"2026-12-22T10:09:48.902Z","runId":"night-2026-12-22e-target-1","seq":67}
+{"agent":"runner","phase":"matrix","item":"just-bash","event":"job.started","ts":"2026-12-22T10:09:48.921Z","runId":"night-2026-12-22e-target-1","seq":68}
+{"agent":"runner","phase":"matrix","item":"@aws-sdk/xml-builder","event":"install.done","ts":"2026-12-22T10:10:34.819Z","runId":"night-2026-12-22e-target-1","seq":69}
+{"agent":"runner","phase":"matrix","item":"snowflake-sdk","event":"install.done","ts":"2026-12-22T10:11:00.609Z","runId":"night-2026-12-22e-target-1","seq":70}
+{"agent":"runner","phase":"matrix","item":"@aws-sdk/xml-builder","event":"baseline.pass","detail":"pass (7762ms)","ts":"2026-12-22T10:11:00.616Z","runId":"night-2026-12-22e-target-1","seq":71}
+{"agent":"runner","phase":"matrix","item":"@aws-sdk/xml-builder","event":"candidate.fail","detail":"fail (6998ms)","ts":"2026-12-22T10:11:19.959Z","runId":"night-2026-12-22e-target-1","seq":72}
+{"agent":"runner","phase":"matrix","item":"@aws-sdk/xml-builder","event":"candidate.fail","detail":"fail (6608ms)","ts":"2026-12-22T10:11:26.573Z","runId":"night-2026-12-22e-target-1","seq":73}
+{"agent":"runner","phase":"matrix","item":"@aws-sdk/xml-builder","event":"candidate.fail","detail":"fail (9305ms)","ts":"2026-12-22T10:11:35.885Z","runId":"night-2026-12-22e-target-1","seq":74}
+{"agent":"runner","phase":"matrix","item":"just-bash","event":"install.done","ts":"2026-12-22T10:11:36.507Z","runId":"night-2026-12-22e-target-1","seq":75}
+{"agent":"runner","phase":"matrix","item":"@aws-sdk/xml-builder","event":"baseline.pass","detail":"pass (7921ms)","ts":"2026-12-22T10:11:54.035Z","runId":"night-2026-12-22e-target-1","seq":76}
+{"agent":"runner","phase":"matrix","item":"@aws-sdk/xml-builder","event":"verdict","detail":"newly-broken","ts":"2026-12-22T10:11:54.115Z","runId":"night-2026-12-22e-target-1","seq":77}
+{"agent":"runner","phase":"matrix","item":"openapi-sampler","event":"job.started","ts":"2026-12-22T10:11:54.592Z","runId":"night-2026-12-22e-target-1","seq":78}
+{"agent":"runner","phase":"matrix","item":"snowflake-sdk","event":"baseline.fail","detail":"fail (70446ms)","ts":"2026-12-22T10:12:25.115Z","runId":"night-2026-12-22e-target-1","seq":79}
+{"agent":"runner","phase":"matrix","item":"openapi-sampler","event":"install.done","ts":"2026-12-22T10:12:33.741Z","runId":"night-2026-12-22e-target-1","seq":80}
+{"agent":"runner","phase":"matrix","item":"just-bash","event":"baseline.fail","detail":"fail (68692ms)","ts":"2026-12-22T10:12:55.986Z","runId":"night-2026-12-22e-target-1","seq":81}
+{"agent":"runner","phase":"matrix","item":"openapi-sampler","event":"baseline.pass","detail":"pass (11281ms)","ts":"2026-12-22T10:13:06.319Z","runId":"night-2026-12-22e-target-1","seq":82}
+{"agent":"runner","phase":"matrix","item":"openapi-sampler","event":"candidate.pass","detail":"pass (10720ms)","ts":"2026-12-22T10:13:29.551Z","runId":"night-2026-12-22e-target-1","seq":83}
+{"agent":"runner","phase":"matrix","item":"openapi-sampler","event":"verdict","detail":"compatible","ts":"2026-12-22T10:13:29.563Z","runId":"night-2026-12-22e-target-1","seq":84}
+{"agent":"runner","phase":"matrix","item":"mailauth","event":"job.started","ts":"2026-12-22T10:13:30.169Z","runId":"night-2026-12-22e-target-1","seq":85}
+{"agent":"runner","phase":"matrix","item":"snowflake-sdk","event":"baseline.fail","detail":"fail (75932ms)","ts":"2026-12-22T10:13:41.061Z","runId":"night-2026-12-22e-target-1","seq":86}
+{"agent":"runner","phase":"matrix","item":"mailauth","event":"install.done","ts":"2026-12-22T10:13:49.826Z","runId":"night-2026-12-22e-target-1","seq":87}
+{"agent":"runner","phase":"matrix","item":"just-bash","event":"baseline.fail","detail":"fail (53883ms)","ts":"2026-12-22T10:13:49.877Z","runId":"night-2026-12-22e-target-1","seq":88}
+{"agent":"runner","phase":"matrix","item":"mailauth","event":"baseline.pass","detail":"pass (10411ms)","ts":"2026-12-22T10:14:12.771Z","runId":"night-2026-12-22e-target-1","seq":89}
+{"agent":"runner","phase":"matrix","item":"mailauth","event":"candidate.pass","detail":"pass (6473ms)","ts":"2026-12-22T10:14:29.586Z","runId":"night-2026-12-22e-target-1","seq":90}
+{"agent":"runner","phase":"matrix","item":"mailauth","event":"verdict","detail":"compatible","ts":"2026-12-22T10:14:29.593Z","runId":"night-2026-12-22e-target-1","seq":91}
+{"agent":"runner","phase":"matrix","item":"promptfoo","event":"job.started","ts":"2026-12-22T10:14:30.025Z","runId":"night-2026-12-22e-target-1","seq":92}
+{"agent":"crew","phase":"matrix","event":"heartbeat","detail":{"queued":52,"leased":3,"done":3,"failed":0,"dead":0},"ts":"2026-12-22T10:14:41.096Z","runId":"night-2026-12-22e-target-1","seq":93}
+{"agent":"runner","phase":"matrix","item":"snowflake-sdk","event":"candidate.fail","detail":"fail (70833ms)","ts":"2026-12-22T10:15:06.204Z","runId":"night-2026-12-22e-target-1","seq":94}
+{"agent":"runner","phase":"matrix","item":"snowflake-sdk","event":"verdict","detail":"baseline-broken","ts":"2026-12-22T10:15:11.270Z","runId":"night-2026-12-22e-target-1","seq":95}
+{"agent":"runner","phase":"matrix","item":"just-bash","event":"candidate.fail","detail":"fail (68487ms)","ts":"2026-12-22T10:15:11.911Z","runId":"night-2026-12-22e-target-1","seq":96}
+{"agent":"runner","phase":"matrix","item":"minio","event":"job.started","ts":"2026-12-22T10:15:12.535Z","runId":"night-2026-12-22e-target-1","seq":97}
+{"agent":"runner","phase":"matrix","item":"just-bash","event":"verdict","detail":"baseline-broken","ts":"2026-12-22T10:15:13.869Z","runId":"night-2026-12-22e-target-1","seq":98}
+{"agent":"runner","phase":"matrix","item":"@langchain/community","event":"job.started","ts":"2026-12-22T10:15:14.356Z","runId":"night-2026-12-22e-target-1","seq":99}
+{"agent":"runner","phase":"matrix","item":"minio","event":"install.done","ts":"2026-12-22T10:15:41.778Z","runId":"night-2026-12-22e-target-1","seq":100}
+{"agent":"runner","phase":"matrix","item":"minio","event":"baseline.pass","detail":"pass (2706ms)","ts":"2026-12-22T10:15:51.240Z","runId":"night-2026-12-22e-target-1","seq":101}
+{"agent":"runner","phase":"matrix","item":"minio","event":"candidate.pass","detail":"pass (5225ms)","ts":"2026-12-22T10:16:02.430Z","runId":"night-2026-12-22e-target-1","seq":102}
+{"agent":"runner","phase":"matrix","item":"minio","event":"verdict","detail":"compatible","ts":"2026-12-22T10:16:02.436Z","runId":"night-2026-12-22e-target-1","seq":103}
+{"agent":"runner","phase":"matrix","item":"@allurereport/reader","event":"job.started","ts":"2026-12-22T10:16:02.988Z","runId":"night-2026-12-22e-target-1","seq":104}
+{"agent":"runner","phase":"matrix","item":"@langchain/community","event":"install.done","ts":"2026-12-22T10:19:11.492Z","runId":"night-2026-12-22e-target-1","seq":105}
+{"agent":"crew","phase":"matrix","event":"heartbeat","detail":{"queued":49,"leased":3,"done":6,"failed":0,"dead":0},"ts":"2026-12-22T10:19:41.127Z","runId":"night-2026-12-22e-target-1","seq":106}
+{"agent":"crew","phase":"matrix","event":"heartbeat","detail":{"queued":49,"leased":3,"done":6,"failed":0,"dead":0},"ts":"2026-12-22T10:24:41.139Z","runId":"night-2026-12-22e-target-1","seq":107}
+{"agent":"runner","phase":"matrix","item":"@langchain/community","event":"baseline.pass","detail":"pass (320841ms)","ts":"2026-12-22T10:25:23.343Z","runId":"night-2026-12-22e-target-1","seq":108}
+{"agent":"runner","phase":"matrix","item":"promptfoo","event":"install.done","ts":"2026-12-22T10:25:24.256Z","runId":"night-2026-12-22e-target-1","seq":109}
+{"agent":"runner","phase":"matrix","item":"promptfoo","event":"baseline.pass","detail":"pass (7360ms)","ts":"2026-12-22T10:25:56.806Z","runId":"night-2026-12-22e-target-1","seq":110}
+{"agent":"runner","phase":"matrix","item":"promptfoo","event":"candidate.pass","detail":"pass (9844ms)","ts":"2026-12-22T10:26:29.992Z","runId":"night-2026-12-22e-target-1","seq":111}
+{"agent":"runner","phase":"matrix","item":"promptfoo","event":"verdict","detail":"compatible","ts":"2026-12-22T10:26:30.028Z","runId":"night-2026-12-22e-target-1","seq":112}
+{"agent":"runner","phase":"matrix","item":"@salesforce/source-deploy-retrieve","event":"job.started","ts":"2026-12-22T10:26:30.576Z","runId":"night-2026-12-22e-target-1","seq":113}
+{"agent":"runner","phase":"matrix","item":"@allurereport/reader","event":"verdict","detail":"infra-error","ts":"2026-12-22T10:27:10.979Z","runId":"night-2026-12-22e-target-1","seq":114}
+{"agent":"runner","phase":"matrix","item":"@allurereport/reader","event":"job.retried","detail":"infra-error","ts":"2026-12-22T10:27:11.582Z","runId":"night-2026-12-22e-target-1","seq":115}
+{"agent":"runner","phase":"matrix","item":"@allurereport/reader","event":"job.started","ts":"2026-12-22T10:27:12.152Z","runId":"night-2026-12-22e-target-1","seq":116}
+{"agent":"runner","phase":"matrix","item":"@langchain/community","event":"candidate.pass","detail":"pass (152142ms)","ts":"2026-12-22T10:28:25.994Z","runId":"night-2026-12-22e-target-1","seq":117}
+{"agent":"runner","phase":"matrix","item":"@langchain/community","event":"verdict","detail":"compatible","ts":"2026-12-22T10:28:26.000Z","runId":"night-2026-12-22e-target-1","seq":118}
+{"agent":"runner","phase":"matrix","item":"@lwc/eslint-plugin-lwc","event":"job.started","ts":"2026-12-22T10:28:26.607Z","runId":"night-2026-12-22e-target-1","seq":119}
+{"agent":"runner","phase":"matrix","item":"@lwc/eslint-plugin-lwc","event":"install.done","ts":"2026-12-22T10:29:03.606Z","runId":"night-2026-12-22e-target-1","seq":120}
+{"agent":"runner","phase":"matrix","item":"@lwc/eslint-plugin-lwc","event":"baseline.pass","detail":"pass (16307ms)","ts":"2026-12-22T10:29:36.327Z","runId":"night-2026-12-22e-target-1","seq":121}
+{"agent":"crew","phase":"matrix","event":"heartbeat","detail":{"queued":47,"leased":3,"done":8,"failed":0,"dead":0},"ts":"2026-12-22T10:29:41.126Z","runId":"night-2026-12-22e-target-1","seq":122}
+{"agent":"runner","phase":"matrix","item":"@lwc/eslint-plugin-lwc","event":"candidate.pass","detail":"pass (20462ms)","ts":"2026-12-22T10:30:15.528Z","runId":"night-2026-12-22e-target-1","seq":123}
+{"agent":"runner","phase":"matrix","item":"@lwc/eslint-plugin-lwc","event":"verdict","detail":"compatible","ts":"2026-12-22T10:30:15.570Z","runId":"night-2026-12-22e-target-1","seq":124}
+{"agent":"runner","phase":"matrix","item":"@salesforce/source-deploy-retrieve","event":"install.done","ts":"2026-12-22T10:30:15.915Z","runId":"night-2026-12-22e-target-1","seq":125}
+{"agent":"runner","phase":"matrix","item":"@salesforce/source-tracking","event":"job.started","ts":"2026-12-22T10:30:16.183Z","runId":"night-2026-12-22e-target-1","seq":126}
+{"agent":"runner","phase":"matrix","item":"@salesforce/source-deploy-retrieve","event":"baseline.pass","detail":"pass (92218ms)","ts":"2026-12-22T10:31:55.081Z","runId":"night-2026-12-22e-target-1","seq":127}
+{"agent":"runner","phase":"matrix","item":"@salesforce/source-tracking","event":"install.done","ts":"2026-12-22T10:31:55.180Z","runId":"night-2026-12-22e-target-1","seq":128}
+{"agent":"runner","phase":"matrix","item":"@salesforce/source-deploy-retrieve","event":"candidate.fail","detail":"fail (10985ms)","ts":"2026-12-22T10:32:13.368Z","runId":"night-2026-12-22e-target-1","seq":129}
+{"agent":"runner","phase":"matrix","item":"@salesforce/source-deploy-retrieve","event":"candidate.fail","detail":"fail (10695ms)","ts":"2026-12-22T10:32:24.070Z","runId":"night-2026-12-22e-target-1","seq":130}
+{"agent":"runner","phase":"matrix","item":"@salesforce/source-deploy-retrieve","event":"candidate.fail","detail":"fail (12168ms)","ts":"2026-12-22T10:32:36.244Z","runId":"night-2026-12-22e-target-1","seq":131}
+{"agent":"runner","phase":"matrix","item":"@salesforce/source-tracking","event":"baseline.pass","detail":"pass (46588ms)","ts":"2026-12-22T10:32:54.432Z","runId":"night-2026-12-22e-target-1","seq":132}
+{"agent":"runner","phase":"matrix","item":"@salesforce/source-tracking","event":"candidate.fail","detail":"fail (6162ms)","ts":"2026-12-22T10:33:13.856Z","runId":"night-2026-12-22e-target-1","seq":133}
+{"agent":"runner","phase":"matrix","item":"@salesforce/source-tracking","event":"candidate.fail","detail":"fail (4154ms)","ts":"2026-12-22T10:33:18.014Z","runId":"night-2026-12-22e-target-1","seq":134}
+{"agent":"runner","phase":"matrix","item":"@salesforce/source-tracking","event":"candidate.fail","detail":"fail (4102ms)","ts":"2026-12-22T10:33:22.121Z","runId":"night-2026-12-22e-target-1","seq":135}
+{"agent":"runner","phase":"matrix","item":"@salesforce/source-deploy-retrieve","event":"baseline.pass","detail":"pass (54171ms)","ts":"2026-12-22T10:33:37.507Z","runId":"night-2026-12-22e-target-1","seq":136}
+{"agent":"runner","phase":"matrix","item":"@salesforce/source-deploy-retrieve","event":"verdict","detail":"newly-broken","ts":"2026-12-22T10:33:37.516Z","runId":"night-2026-12-22e-target-1","seq":137}
+{"agent":"runner","phase":"matrix","item":"commit-and-tag-version","event":"job.started","ts":"2026-12-22T10:33:38.117Z","runId":"night-2026-12-22e-target-1","seq":138}
+{"agent":"runner","phase":"matrix","item":"commit-and-tag-version","event":"install.done","ts":"2026-12-22T10:34:16.704Z","runId":"night-2026-12-22e-target-1","seq":139}
+{"agent":"runner","phase":"matrix","item":"@salesforce/source-tracking","event":"baseline.pass","detail":"pass (45148ms)","ts":"2026-12-22T10:34:16.757Z","runId":"night-2026-12-22e-target-1","seq":140}
+{"agent":"runner","phase":"matrix","item":"@salesforce/source-tracking","event":"verdict","detail":"newly-broken","ts":"2026-12-22T10:34:16.769Z","runId":"night-2026-12-22e-target-1","seq":141}
+{"agent":"runner","phase":"matrix","item":"filestack-js","event":"job.started","ts":"2026-12-22T10:34:24.833Z","runId":"night-2026-12-22e-target-1","seq":142}
+{"agent":"crew","phase":"matrix","event":"heartbeat","detail":{"queued":44,"leased":3,"done":11,"failed":0,"dead":0},"ts":"2026-12-22T10:34:41.106Z","runId":"night-2026-12-22e-target-1","seq":143}
+{"agent":"runner","phase":"matrix","item":"commit-and-tag-version","event":"baseline.pass","detail":"pass (64147ms)","ts":"2026-12-22T10:35:28.523Z","runId":"night-2026-12-22e-target-1","seq":144}
+{"agent":"runner","phase":"matrix","item":"commit-and-tag-version","event":"candidate.pass","detail":"pass (55182ms)","ts":"2026-12-22T10:36:48.616Z","runId":"night-2026-12-22e-target-1","seq":145}
+{"agent":"runner","phase":"matrix","item":"commit-and-tag-version","event":"verdict","detail":"compatible","ts":"2026-12-22T10:36:48.630Z","runId":"night-2026-12-22e-target-1","seq":146}
+{"agent":"runner","phase":"matrix","item":"@salesforce/packaging","event":"job.started","ts":"2026-12-22T10:36:49.195Z","runId":"night-2026-12-22e-target-1","seq":147}
+{"agent":"runner","phase":"matrix","item":"filestack-js","event":"install.done","ts":"2026-12-22T10:37:34.240Z","runId":"night-2026-12-22e-target-1","seq":148}
+{"agent":"runner","phase":"matrix","item":"@allurereport/reader","event":"install.done","ts":"2026-12-22T10:37:51.133Z","runId":"night-2026-12-22e-target-1","seq":149}
+{"agent":"runner","phase":"matrix","item":"@salesforce/packaging","event":"install.done","ts":"2026-12-22T10:37:53.942Z","runId":"night-2026-12-22e-target-1","seq":150}
+{"agent":"runner","phase":"matrix","item":"@allurereport/reader","event":"baseline.pass","detail":"pass (33951ms)","ts":"2026-12-22T10:38:37.840Z","runId":"night-2026-12-22e-target-1","seq":151}
+{"agent":"runner","phase":"matrix","item":"@allurereport/reader","event":"candidate.pass","detail":"pass (21446ms)","ts":"2026-12-22T10:39:12.912Z","runId":"night-2026-12-22e-target-1","seq":152}
+{"agent":"runner","phase":"matrix","item":"@allurereport/reader","event":"verdict","detail":"compatible","ts":"2026-12-22T10:39:12.928Z","runId":"night-2026-12-22e-target-1","seq":153}
+{"agent":"runner","phase":"matrix","item":"webdav","event":"job.started","ts":"2026-12-22T10:39:13.479Z","runId":"night-2026-12-22e-target-1","seq":154}
+{"agent":"runner","phase":"matrix","item":"@salesforce/packaging","event":"baseline.pass","detail":"pass (73335ms)","ts":"2026-12-22T10:39:16.307Z","runId":"night-2026-12-22e-target-1","seq":155}
+{"agent":"runner","phase":"matrix","item":"@salesforce/packaging","event":"candidate.fail","detail":"fail (12187ms)","ts":"2026-12-22T10:39:36.665Z","runId":"night-2026-12-22e-target-1","seq":156}
+{"agent":"runner","phase":"matrix","item":"webdav","event":"install.done","ts":"2026-12-22T10:39:38.519Z","runId":"night-2026-12-22e-target-1","seq":157}
+{"agent":"crew","phase":"matrix","event":"heartbeat","detail":{"queued":42,"leased":3,"done":13,"failed":0,"dead":0},"ts":"2026-12-22T10:39:41.114Z","runId":"night-2026-12-22e-target-1","seq":158}
+{"agent":"runner","phase":"matrix","item":"@salesforce/packaging","event":"candidate.fail","detail":"fail (8035ms)","ts":"2026-12-22T10:39:44.706Z","runId":"night-2026-12-22e-target-1","seq":159}
+{"agent":"runner","phase":"matrix","item":"@salesforce/packaging","event":"candidate.fail","detail":"fail (7223ms)","ts":"2026-12-22T10:39:51.935Z","runId":"night-2026-12-22e-target-1","seq":160}
+{"agent":"runner","phase":"matrix","item":"webdav","event":"baseline.pass","detail":"pass (32800ms)","ts":"2026-12-22T10:40:21.563Z","runId":"night-2026-12-22e-target-1","seq":161}
+{"agent":"runner","phase":"matrix","item":"@salesforce/packaging","event":"baseline.pass","detail":"pass (45168ms)","ts":"2026-12-22T10:40:45.223Z","runId":"night-2026-12-22e-target-1","seq":162}
+{"agent":"runner","phase":"matrix","item":"@salesforce/packaging","event":"verdict","detail":"newly-broken","ts":"2026-12-22T10:40:45.229Z","runId":"night-2026-12-22e-target-1","seq":163}
+{"agent":"runner","phase":"matrix","item":"@salesforce/agents","event":"job.started","ts":"2026-12-22T10:40:45.945Z","runId":"night-2026-12-22e-target-1","seq":164}
+{"agent":"runner","phase":"matrix","item":"filestack-js","event":"baseline.pass","detail":"pass (164028ms)","ts":"2026-12-22T10:40:49.000Z","runId":"night-2026-12-22e-target-1","seq":165}
+{"agent":"runner","phase":"matrix","item":"webdav","event":"candidate.pass","detail":"pass (37834ms)","ts":"2026-12-22T10:41:07.531Z","runId":"night-2026-12-22e-target-1","seq":166}
+{"agent":"runner","phase":"matrix","item":"webdav","event":"verdict","detail":"compatible","ts":"2026-12-22T10:41:07.538Z","runId":"night-2026-12-22e-target-1","seq":167}
+{"agent":"runner","phase":"matrix","item":"@salesforce/plugin-sobject","event":"job.started","ts":"2026-12-22T10:41:08.269Z","runId":"night-2026-12-22e-target-1","seq":168}
+{"agent":"runner","phase":"matrix","item":"@salesforce/agents","event":"install.done","ts":"2026-12-22T10:41:15.965Z","runId":"night-2026-12-22e-target-1","seq":169}
+{"agent":"runner","phase":"matrix","item":"@salesforce/plugin-sobject","event":"install.done","ts":"2026-12-22T10:41:54.599Z","runId":"night-2026-12-22e-target-1","seq":170}
+{"agent":"runner","phase":"matrix","item":"@salesforce/agents","event":"baseline.pass","detail":"pass (46080ms)","ts":"2026-12-22T10:42:13.339Z","runId":"night-2026-12-22e-target-1","seq":171}
+{"agent":"runner","phase":"matrix","item":"@salesforce/agents","event":"candidate.fail","detail":"fail (11663ms)","ts":"2026-12-22T10:42:37.116Z","runId":"night-2026-12-22e-target-1","seq":172}
+{"agent":"runner","phase":"matrix","item":"@salesforce/plugin-sobject","event":"baseline.pass","detail":"pass (32754ms)","ts":"2026-12-22T10:42:42.958Z","runId":"night-2026-12-22e-target-1","seq":173}
+{"agent":"runner","phase":"matrix","item":"@salesforce/agents","event":"candidate.fail","detail":"fail (9164ms)","ts":"2026-12-22T10:42:46.287Z","runId":"night-2026-12-22e-target-1","seq":174}
+{"agent":"runner","phase":"matrix","item":"@salesforce/agents","event":"candidate.fail","detail":"fail (7848ms)","ts":"2026-12-22T10:42:54.140Z","runId":"night-2026-12-22e-target-1","seq":175}
+{"agent":"runner","phase":"matrix","item":"@salesforce/plugin-sobject","event":"candidate.pass","detail":"pass (29150ms)","ts":"2026-12-22T10:43:27.839Z","runId":"night-2026-12-22e-target-1","seq":176}
+{"agent":"runner","phase":"matrix","item":"@salesforce/plugin-sobject","event":"verdict","detail":"compatible","ts":"2026-12-22T10:43:27.849Z","runId":"night-2026-12-22e-target-1","seq":177}
+{"agent":"runner","phase":"matrix","item":"@asyncapi/modelina","event":"job.started","ts":"2026-12-22T10:43:28.557Z","runId":"night-2026-12-22e-target-1","seq":178}
+{"agent":"runner","phase":"matrix","item":"@salesforce/agents","event":"baseline.pass","detail":"pass (36816ms)","ts":"2026-12-22T10:43:39.856Z","runId":"night-2026-12-22e-target-1","seq":179}
+{"agent":"runner","phase":"matrix","item":"@salesforce/agents","event":"verdict","detail":"newly-broken","ts":"2026-12-22T10:43:39.863Z","runId":"night-2026-12-22e-target-1","seq":180}
+{"agent":"runner","phase":"matrix","item":"@salesforce/plugin-agent","event":"job.started","ts":"2026-12-22T10:43:40.435Z","runId":"night-2026-12-22e-target-1","seq":181}
+{"agent":"runner","phase":"matrix","item":"filestack-js","event":"candidate.pass","detail":"pass (178733ms)","ts":"2026-12-22T10:43:58.672Z","runId":"night-2026-12-22e-target-1","seq":182}
+{"agent":"runner","phase":"matrix","item":"filestack-js","event":"verdict","detail":"compatible","ts":"2026-12-22T10:43:58.679Z","runId":"night-2026-12-22e-target-1","seq":183}
+{"agent":"runner","phase":"matrix","item":"sitemapper","event":"job.started","ts":"2026-12-22T10:43:59.272Z","runId":"night-2026-12-22e-target-1","seq":184}
+{"agent":"runner","phase":"matrix","item":"sitemapper","event":"install.done","ts":"2026-12-22T10:44:24.828Z","runId":"night-2026-12-22e-target-1","seq":185}
+{"agent":"runner","phase":"matrix","item":"@salesforce/plugin-agent","event":"install.done","ts":"2026-12-22T10:44:31.035Z","runId":"night-2026-12-22e-target-1","seq":186}
+{"agent":"crew","phase":"matrix","event":"heartbeat","detail":{"queued":37,"leased":3,"done":18,"failed":0,"dead":0},"ts":"2026-12-22T10:44:41.113Z","runId":"night-2026-12-22e-target-1","seq":187}
+{"agent":"runner","phase":"matrix","item":"@asyncapi/modelina","event":"install.done","ts":"2026-12-22T10:45:06.003Z","runId":"night-2026-12-22e-target-1","seq":188}
+{"agent":"runner","phase":"matrix","item":"sitemapper","event":"baseline.fail","detail":"fail (46775ms)","ts":"2026-12-22T10:45:19.442Z","runId":"night-2026-12-22e-target-1","seq":189}
+{"agent":"runner","phase":"matrix","item":"@asyncapi/modelina","event":"baseline.pass","detail":"pass (18696ms)","ts":"2026-12-22T10:45:33.602Z","runId":"night-2026-12-22e-target-1","seq":190}
+{"agent":"runner","phase":"matrix","item":"@asyncapi/modelina","event":"candidate.pass","detail":"pass (18723ms)","ts":"2026-12-22T10:46:04.227Z","runId":"night-2026-12-22e-target-1","seq":191}
+{"agent":"runner","phase":"matrix","item":"@asyncapi/modelina","event":"verdict","detail":"compatible","ts":"2026-12-22T10:46:04.236Z","runId":"night-2026-12-22e-target-1","seq":192}
+{"agent":"runner","phase":"matrix","item":"mdb-reader","event":"job.started","ts":"2026-12-22T10:46:04.705Z","runId":"night-2026-12-22e-target-1","seq":193}
+{"agent":"runner","phase":"matrix","item":"sitemapper","event":"baseline.fail","detail":"fail (53405ms)","ts":"2026-12-22T10:46:12.854Z","runId":"night-2026-12-22e-target-1","seq":194}
+{"agent":"runner","phase":"matrix","item":"@salesforce/plugin-agent","event":"baseline.pass","detail":"pass (92817ms)","ts":"2026-12-22T10:46:24.347Z","runId":"night-2026-12-22e-target-1","seq":195}
+{"agent":"runner","phase":"matrix","item":"mdb-reader","event":"install.done","ts":"2026-12-22T10:46:33.720Z","runId":"night-2026-12-22e-target-1","seq":196}
+{"agent":"runner","phase":"matrix","item":"sitemapper","event":"candidate.fail","detail":"fail (42854ms)","ts":"2026-12-22T10:47:02.908Z","runId":"night-2026-12-22e-target-1","seq":197}
+{"agent":"runner","phase":"matrix","item":"sitemapper","event":"verdict","detail":"baseline-broken","ts":"2026-12-22T10:47:04.034Z","runId":"night-2026-12-22e-target-1","seq":198}
+{"agent":"runner","phase":"matrix","item":"@ui5/linter","event":"job.started","ts":"2026-12-22T10:47:04.624Z","runId":"night-2026-12-22e-target-1","seq":199}
+{"agent":"runner","phase":"matrix","item":"mdb-reader","event":"baseline.pass","detail":"pass (26866ms)","ts":"2026-12-22T10:47:06.429Z","runId":"night-2026-12-22e-target-1","seq":200}
+{"agent":"runner","phase":"matrix","item":"mdb-reader","event":"candidate.pass","detail":"pass (26967ms)","ts":"2026-12-22T10:47:42.317Z","runId":"night-2026-12-22e-target-1","seq":201}
+{"agent":"runner","phase":"matrix","item":"mdb-reader","event":"verdict","detail":"compatible","ts":"2026-12-22T10:47:42.322Z","runId":"night-2026-12-22e-target-1","seq":202}
+{"agent":"runner","phase":"matrix","item":"react-xml-viewer","event":"job.started","ts":"2026-12-22T10:47:42.809Z","runId":"night-2026-12-22e-target-1","seq":203}
+{"agent":"runner","phase":"matrix","item":"@salesforce/plugin-agent","event":"candidate.pass","detail":"pass (70536ms)","ts":"2026-12-22T10:47:50.437Z","runId":"night-2026-12-22e-target-1","seq":204}
+{"agent":"runner","phase":"matrix","item":"@salesforce/plugin-agent","event":"verdict","detail":"compatible","ts":"2026-12-22T10:47:50.442Z","runId":"night-2026-12-22e-target-1","seq":205}
+{"agent":"runner","phase":"matrix","item":"@testomatio/reporter","event":"job.started","ts":"2026-12-22T10:47:50.898Z","runId":"night-2026-12-22e-target-1","seq":206}
+{"agent":"runner","phase":"matrix","item":"@ui5/linter","event":"install.done","ts":"2026-12-22T10:48:27.310Z","runId":"night-2026-12-22e-target-1","seq":207}
+{"agent":"runner","phase":"matrix","item":"react-xml-viewer","event":"install.done","ts":"2026-12-22T10:48:57.063Z","runId":"night-2026-12-22e-target-1","seq":208}
+{"agent":"runner","phase":"matrix","item":"react-xml-viewer","event":"baseline.fail","detail":"fail (20527ms)","ts":"2026-12-22T10:49:28.146Z","runId":"night-2026-12-22e-target-1","seq":209}
+{"agent":"crew","phase":"matrix","event":"heartbeat","detail":{"queued":33,"leased":3,"done":22,"failed":0,"dead":0},"ts":"2026-12-22T10:49:41.144Z","runId":"night-2026-12-22e-target-1","seq":210}
+{"agent":"runner","phase":"matrix","item":"react-xml-viewer","event":"baseline.fail","detail":"fail (30189ms)","ts":"2026-12-22T10:49:58.342Z","runId":"night-2026-12-22e-target-1","seq":211}
+{"agent":"runner","phase":"matrix","item":"@testomatio/reporter","event":"install.done","ts":"2026-12-22T10:50:28.360Z","runId":"night-2026-12-22e-target-1","seq":212}
+{"agent":"runner","phase":"matrix","item":"react-xml-viewer","event":"candidate.fail","detail":"fail (20354ms)","ts":"2026-12-22T10:50:32.954Z","runId":"night-2026-12-22e-target-1","seq":213}
+{"agent":"runner","phase":"matrix","item":"react-xml-viewer","event":"verdict","detail":"baseline-broken","ts":"2026-12-22T10:50:34.497Z","runId":"night-2026-12-22e-target-1","seq":214}
+{"agent":"runner","phase":"matrix","item":"@metamask/snaps-utils","event":"job.started","ts":"2026-12-22T10:50:35.054Z","runId":"night-2026-12-22e-target-1","seq":215}
+{"agent":"runner","phase":"matrix","item":"@ui5/linter","event":"baseline.pass","detail":"pass (120321ms)","ts":"2026-12-22T10:51:06.240Z","runId":"night-2026-12-22e-target-1","seq":216}
+{"agent":"runner","phase":"matrix","item":"@testomatio/reporter","event":"baseline.fail","detail":"fail (69810ms)","ts":"2026-12-22T10:51:50.513Z","runId":"night-2026-12-22e-target-1","seq":217}
+{"agent":"runner","phase":"matrix","item":"@ui5/linter","event":"candidate.pass","detail":"pass (101457ms)","ts":"2026-12-22T10:52:54.691Z","runId":"night-2026-12-22e-target-1","seq":218}
+{"agent":"runner","phase":"matrix","item":"@ui5/linter","event":"verdict","detail":"compatible","ts":"2026-12-22T10:52:54.714Z","runId":"night-2026-12-22e-target-1","seq":219}
+{"agent":"runner","phase":"matrix","item":"@metamask/snaps-utils","event":"install.done","ts":"2026-12-22T10:52:54.784Z","runId":"night-2026-12-22e-target-1","seq":220}
+{"agent":"runner","phase":"matrix","item":"@ui5/mcp-server","event":"job.started","ts":"2026-12-22T10:52:55.268Z","runId":"night-2026-12-22e-target-1","seq":221}
+{"agent":"runner","phase":"matrix","item":"@testomatio/reporter","event":"baseline.fail","detail":"fail (70413ms)","ts":"2026-12-22T10:53:00.936Z","runId":"night-2026-12-22e-target-1","seq":222}
+{"agent":"runner","phase":"matrix","item":"@metamask/snaps-utils","event":"baseline.pass","detail":"pass (4414ms)","ts":"2026-12-22T10:53:07.832Z","runId":"night-2026-12-22e-target-1","seq":223}
+{"agent":"runner","phase":"matrix","item":"@metamask/snaps-utils","event":"candidate.pass","detail":"pass (4069ms)","ts":"2026-12-22T10:53:21.039Z","runId":"night-2026-12-22e-target-1","seq":224}
+{"agent":"runner","phase":"matrix","item":"@metamask/snaps-utils","event":"verdict","detail":"compatible","ts":"2026-12-22T10:53:21.046Z","runId":"night-2026-12-22e-target-1","seq":225}
+{"agent":"runner","phase":"matrix","item":"@mobilenext/mobile-mcp","event":"job.started","ts":"2026-12-22T10:53:21.511Z","runId":"night-2026-12-22e-target-1","seq":226}
+{"agent":"runner","phase":"matrix","item":"@mobilenext/mobile-mcp","event":"install.done","ts":"2026-12-22T10:53:51.519Z","runId":"night-2026-12-22e-target-1","seq":227}
+{"agent":"runner","phase":"matrix","item":"@ui5/mcp-server","event":"install.done","ts":"2026-12-22T10:53:51.523Z","runId":"night-2026-12-22e-target-1","seq":228}
+{"agent":"runner","phase":"matrix","item":"@mobilenext/mobile-mcp","event":"baseline.pass","detail":"pass (9624ms)","ts":"2026-12-22T10:54:07.802Z","runId":"night-2026-12-22e-target-1","seq":229}
+{"agent":"runner","phase":"matrix","item":"@testomatio/reporter","event":"candidate.fail","detail":"fail (61254ms)","ts":"2026-12-22T10:54:12.663Z","runId":"night-2026-12-22e-target-1","seq":230}
+{"agent":"runner","phase":"matrix","item":"@testomatio/reporter","event":"verdict","detail":"baseline-broken","ts":"2026-12-22T10:54:16.194Z","runId":"night-2026-12-22e-target-1","seq":231}
+{"agent":"runner","phase":"matrix","item":"@ui5/mcp-server","event":"baseline.pass","detail":"pass (11836ms)","ts":"2026-12-22T10:54:16.789Z","runId":"night-2026-12-22e-target-1","seq":232}
+{"agent":"runner","phase":"matrix","item":"igir","event":"job.started","ts":"2026-12-22T10:54:17.363Z","runId":"night-2026-12-22e-target-1","seq":233}
+{"agent":"runner","phase":"matrix","item":"@mobilenext/mobile-mcp","event":"candidate.pass","detail":"pass (9697ms)","ts":"2026-12-22T10:54:26.506Z","runId":"night-2026-12-22e-target-1","seq":234}
+{"agent":"runner","phase":"matrix","item":"@mobilenext/mobile-mcp","event":"verdict","detail":"compatible","ts":"2026-12-22T10:54:26.513Z","runId":"night-2026-12-22e-target-1","seq":235}
+{"agent":"runner","phase":"matrix","item":"@abaplint/core","event":"job.started","ts":"2026-12-22T10:54:27.176Z","runId":"night-2026-12-22e-target-1","seq":236}
+{"agent":"runner","phase":"matrix","item":"@ui5/mcp-server","event":"candidate.pass","detail":"pass (5815ms)","ts":"2026-12-22T10:54:35.196Z","runId":"night-2026-12-22e-target-1","seq":237}
+{"agent":"runner","phase":"matrix","item":"@ui5/mcp-server","event":"verdict","detail":"compatible","ts":"2026-12-22T10:54:35.202Z","runId":"night-2026-12-22e-target-1","seq":238}
+{"agent":"runner","phase":"matrix","item":"generator-jhipster","event":"job.started","ts":"2026-12-22T10:54:35.795Z","runId":"night-2026-12-22e-target-1","seq":239}
+{"agent":"crew","phase":"matrix","event":"heartbeat","detail":{"queued":27,"leased":3,"done":28,"failed":0,"dead":0},"ts":"2026-12-22T10:54:41.135Z","runId":"night-2026-12-22e-target-1","seq":240}
+{"agent":"runner","phase":"matrix","item":"igir","event":"install.done","ts":"2026-12-22T10:55:01.596Z","runId":"night-2026-12-22e-target-1","seq":241}
+{"agent":"runner","phase":"matrix","item":"@abaplint/core","event":"install.done","ts":"2026-12-22T10:55:56.981Z","runId":"night-2026-12-22e-target-1","seq":242}
+{"agent":"runner","phase":"matrix","item":"@abaplint/core","event":"verdict","detail":"not-a-dependent","ts":"2026-12-22T10:55:58.814Z","runId":"night-2026-12-22e-target-1","seq":243}
+{"agent":"runner","phase":"matrix","item":"@statelyai/graph","event":"job.started","ts":"2026-12-22T10:56:01.327Z","runId":"night-2026-12-22e-target-1","seq":244}
+{"agent":"runner","phase":"matrix","item":"igir","event":"baseline.fail","detail":"fail (58837ms)","ts":"2026-12-22T10:56:05.898Z","runId":"night-2026-12-22e-target-1","seq":245}
+{"agent":"runner","phase":"matrix","item":"@statelyai/graph","event":"install.done","ts":"2026-12-22T10:56:25.674Z","runId":"night-2026-12-22e-target-1","seq":246}
+{"agent":"runner","phase":"matrix","item":"@statelyai/graph","event":"baseline.pass","detail":"pass (10274ms)","ts":"2026-12-22T10:56:43.039Z","runId":"night-2026-12-22e-target-1","seq":247}
+{"agent":"runner","phase":"matrix","item":"@statelyai/graph","event":"candidate.pass","detail":"pass (9562ms)","ts":"2026-12-22T10:56:58.754Z","runId":"night-2026-12-22e-target-1","seq":248}
+{"agent":"runner","phase":"matrix","item":"@statelyai/graph","event":"verdict","detail":"compatible","ts":"2026-12-22T10:56:58.763Z","runId":"night-2026-12-22e-target-1","seq":249}
+{"agent":"runner","phase":"matrix","item":"amazon-sp-api","event":"job.started","ts":"2026-12-22T10:56:59.567Z","runId":"night-2026-12-22e-target-1","seq":250}
+{"agent":"runner","phase":"matrix","item":"igir","event":"baseline.fail","detail":"fail (66149ms)","ts":"2026-12-22T10:57:12.072Z","runId":"night-2026-12-22e-target-1","seq":251}
+{"agent":"runner","phase":"matrix","item":"amazon-sp-api","event":"install.done","ts":"2026-12-22T10:57:14.545Z","runId":"night-2026-12-22e-target-1","seq":252}
+{"agent":"runner","phase":"matrix","item":"amazon-sp-api","event":"baseline.fail","detail":"fail (2058ms)","ts":"2026-12-22T10:57:23.175Z","runId":"night-2026-12-22e-target-1","seq":253}
+{"agent":"runner","phase":"matrix","item":"amazon-sp-api","event":"baseline.fail","detail":"fail (2082ms)","ts":"2026-12-22T10:57:25.262Z","runId":"night-2026-12-22e-target-1","seq":254}
+{"agent":"runner","phase":"matrix","item":"amazon-sp-api","event":"candidate.fail","detail":"fail (1938ms)","ts":"2026-12-22T10:57:34.551Z","runId":"night-2026-12-22e-target-1","seq":255}
+{"agent":"runner","phase":"matrix","item":"amazon-sp-api","event":"verdict","detail":"baseline-broken","ts":"2026-12-22T10:57:34.826Z","runId":"night-2026-12-22e-target-1","seq":256}
+{"agent":"runner","phase":"matrix","item":"svglint","event":"job.started","ts":"2026-12-22T10:57:35.460Z","runId":"night-2026-12-22e-target-1","seq":257}
+{"agent":"runner","phase":"matrix","item":"svglint","event":"install.done","ts":"2026-12-22T10:57:59.924Z","runId":"night-2026-12-22e-target-1","seq":258}
+{"agent":"runner","phase":"matrix","item":"svglint","event":"baseline.pass","detail":"pass (12334ms)","ts":"2026-12-22T10:58:19.482Z","runId":"night-2026-12-22e-target-1","seq":259}
+{"agent":"runner","phase":"matrix","item":"igir","event":"candidate.fail","detail":"fail (70830ms)","ts":"2026-12-22T10:58:29.885Z","runId":"night-2026-12-22e-target-1","seq":260}
+{"agent":"runner","phase":"matrix","item":"igir","event":"verdict","detail":"baseline-broken","ts":"2026-12-22T10:58:30.872Z","runId":"night-2026-12-22e-target-1","seq":261}
+{"agent":"runner","phase":"matrix","item":"lib-fints","event":"job.started","ts":"2026-12-22T10:58:31.432Z","runId":"night-2026-12-22e-target-1","seq":262}
+{"agent":"runner","phase":"matrix","item":"svglint","event":"candidate.pass","detail":"pass (10248ms)","ts":"2026-12-22T10:58:40.076Z","runId":"night-2026-12-22e-target-1","seq":263}
+{"agent":"runner","phase":"matrix","item":"svglint","event":"verdict","detail":"compatible","ts":"2026-12-22T10:58:40.103Z","runId":"night-2026-12-22e-target-1","seq":264}
+{"agent":"runner","phase":"matrix","item":"markdown-docx","event":"job.started","ts":"2026-12-22T10:58:40.685Z","runId":"night-2026-12-22e-target-1","seq":265}
+{"agent":"runner","phase":"matrix","item":"markdown-docx","event":"install.done","ts":"2026-12-22T10:59:07.516Z","runId":"night-2026-12-22e-target-1","seq":266}
+{"agent":"runner","phase":"matrix","item":"lib-fints","event":"verdict","detail":"install-failed","ts":"2026-12-22T10:59:14.099Z","runId":"night-2026-12-22e-target-1","seq":267}
+{"agent":"runner","phase":"matrix","item":"@techspokes/typescript-wsdl-client","event":"job.started","ts":"2026-12-22T10:59:15.145Z","runId":"night-2026-12-22e-target-1","seq":268}
+{"agent":"runner","phase":"matrix","item":"markdown-docx","event":"baseline.pass","detail":"pass (8657ms)","ts":"2026-12-22T10:59:26.501Z","runId":"night-2026-12-22e-target-1","seq":269}
+{"agent":"runner","phase":"matrix","item":"@techspokes/typescript-wsdl-client","event":"install.done","ts":"2026-12-22T10:59:34.289Z","runId":"night-2026-12-22e-target-1","seq":270}
+{"agent":"crew","phase":"matrix","event":"heartbeat","detail":{"queued":21,"leased":3,"done":34,"failed":0,"dead":0},"ts":"2026-12-22T10:59:41.148Z","runId":"night-2026-12-22e-target-1","seq":271}
+{"agent":"runner","phase":"matrix","item":"markdown-docx","event":"candidate.pass","detail":"pass (9445ms)","ts":"2026-12-22T10:59:47.442Z","runId":"night-2026-12-22e-target-1","seq":272}
+{"agent":"runner","phase":"matrix","item":"markdown-docx","event":"verdict","detail":"compatible","ts":"2026-12-22T10:59:47.451Z","runId":"night-2026-12-22e-target-1","seq":273}
+{"agent":"runner","phase":"matrix","item":"ringcentral-web-phone","event":"job.started","ts":"2026-12-22T10:59:48.014Z","runId":"night-2026-12-22e-target-1","seq":274}
+{"agent":"runner","phase":"matrix","item":"@techspokes/typescript-wsdl-client","event":"baseline.pass","detail":"pass (13727ms)","ts":"2026-12-22T10:59:55.161Z","runId":"night-2026-12-22e-target-1","seq":275}
+{"agent":"runner","phase":"matrix","item":"generator-jhipster","event":"verdict","detail":"install-failed","ts":"2026-12-22T11:00:24.833Z","runId":"night-2026-12-22e-target-1","seq":276}
+{"agent":"runner","phase":"matrix","item":"@salesforce/metadata-enrichment","event":"job.started","ts":"2026-12-22T11:00:26.890Z","runId":"night-2026-12-22e-target-1","seq":277}
+{"agent":"runner","phase":"matrix","item":"@techspokes/typescript-wsdl-client","event":"candidate.pass","detail":"pass (21430ms)","ts":"2026-12-22T11:00:27.114Z","runId":"night-2026-12-22e-target-1","seq":278}
+{"agent":"runner","phase":"matrix","item":"@techspokes/typescript-wsdl-client","event":"verdict","detail":"compatible","ts":"2026-12-22T11:00:27.122Z","runId":"night-2026-12-22e-target-1","seq":279}
+{"agent":"runner","phase":"matrix","item":"lambda-live-debugger","event":"job.started","ts":"2026-12-22T11:00:27.658Z","runId":"night-2026-12-22e-target-1","seq":280}
+{"agent":"runner","phase":"matrix","item":"lambda-live-debugger","event":"install.done","ts":"2026-12-22T11:02:49.885Z","runId":"night-2026-12-22e-target-1","seq":281}
+{"agent":"runner","phase":"matrix","item":"ringcentral-web-phone","event":"install.done","ts":"2026-12-22T11:02:50.534Z","runId":"night-2026-12-22e-target-1","seq":282}
+{"agent":"runner","phase":"matrix","item":"@salesforce/metadata-enrichment","event":"install.done","ts":"2026-12-22T11:03:13.377Z","runId":"night-2026-12-22e-target-1","seq":283}
+{"agent":"runner","phase":"matrix","item":"lambda-live-debugger","event":"baseline.pass","detail":"pass (12928ms)","ts":"2026-12-22T11:03:30.825Z","runId":"night-2026-12-22e-target-1","seq":284}
+{"agent":"runner","phase":"matrix","item":"@salesforce/metadata-enrichment","event":"baseline.pass","detail":"pass (19898ms)","ts":"2026-12-22T11:03:43.692Z","runId":"night-2026-12-22e-target-1","seq":285}
+{"agent":"runner","phase":"matrix","item":"ringcentral-web-phone","event":"baseline.fail","detail":"fail (43330ms)","ts":"2026-12-22T11:03:51.599Z","runId":"night-2026-12-22e-target-1","seq":286}
+{"agent":"runner","phase":"matrix","item":"lambda-live-debugger","event":"candidate.pass","detail":"pass (11622ms)","ts":"2026-12-22T11:04:00.670Z","runId":"night-2026-12-22e-target-1","seq":287}
+{"agent":"runner","phase":"matrix","item":"lambda-live-debugger","event":"verdict","detail":"compatible","ts":"2026-12-22T11:04:00.689Z","runId":"night-2026-12-22e-target-1","seq":288}
+{"agent":"runner","phase":"matrix","item":"test-results-parser","event":"job.started","ts":"2026-12-22T11:04:01.253Z","runId":"night-2026-12-22e-target-1","seq":289}
+{"agent":"runner","phase":"matrix","item":"@salesforce/metadata-enrichment","event":"candidate.pass","detail":"pass (14955ms)","ts":"2026-12-22T11:04:08.182Z","runId":"night-2026-12-22e-target-1","seq":290}
+{"agent":"runner","phase":"matrix","item":"@salesforce/metadata-enrichment","event":"verdict","detail":"compatible","ts":"2026-12-22T11:04:08.191Z","runId":"night-2026-12-22e-target-1","seq":291}
+{"agent":"runner","phase":"matrix","item":"merge-cobertura","event":"job.started","ts":"2026-12-22T11:04:08.734Z","runId":"night-2026-12-22e-target-1","seq":292}
+{"agent":"runner","phase":"matrix","item":"test-results-parser","event":"install.done","ts":"2026-12-22T11:04:12.613Z","runId":"night-2026-12-22e-target-1","seq":293}
+{"agent":"runner","phase":"matrix","item":"merge-cobertura","event":"install.done","ts":"2026-12-22T11:04:21.901Z","runId":"night-2026-12-22e-target-1","seq":294}
+{"agent":"runner","phase":"matrix","item":"test-results-parser","event":"baseline.pass","detail":"pass (2946ms)","ts":"2026-12-22T11:04:23.475Z","runId":"night-2026-12-22e-target-1","seq":295}
+{"agent":"runner","phase":"matrix","item":"ringcentral-web-phone","event":"baseline.fail","detail":"fail (35596ms)","ts":"2026-12-22T11:04:27.201Z","runId":"night-2026-12-22e-target-1","seq":296}
+{"agent":"runner","phase":"matrix","item":"test-results-parser","event":"candidate.pass","detail":"pass (3663ms)","ts":"2026-12-22T11:04:34.730Z","runId":"night-2026-12-22e-target-1","seq":297}
+{"agent":"runner","phase":"matrix","item":"test-results-parser","event":"verdict","detail":"compatible","ts":"2026-12-22T11:04:34.757Z","runId":"night-2026-12-22e-target-1","seq":298}
+{"agent":"runner","phase":"matrix","item":"geostyler-sld-parser","event":"job.started","ts":"2026-12-22T11:04:35.248Z","runId":"night-2026-12-22e-target-1","seq":299}
+{"agent":"runner","phase":"matrix","item":"merge-cobertura","event":"baseline.pass","detail":"pass (6213ms)","ts":"2026-12-22T11:04:36.076Z","runId":"night-2026-12-22e-target-1","seq":300}
+{"agent":"crew","phase":"matrix","event":"heartbeat","detail":{"queued":15,"leased":3,"done":40,"failed":0,"dead":0},"ts":"2026-12-22T11:04:41.150Z","runId":"night-2026-12-22e-target-1","seq":301}
+{"agent":"runner","phase":"matrix","item":"merge-cobertura","event":"candidate.pass","detail":"pass (5136ms)","ts":"2026-12-22T11:04:47.739Z","runId":"night-2026-12-22e-target-1","seq":302}
+{"agent":"runner","phase":"matrix","item":"merge-cobertura","event":"verdict","detail":"compatible","ts":"2026-12-22T11:04:47.746Z","runId":"night-2026-12-22e-target-1","seq":303}
+{"agent":"runner","phase":"matrix","item":"@jellybrick/dbus-next","event":"job.started","ts":"2026-12-22T11:04:48.252Z","runId":"night-2026-12-22e-target-1","seq":304}
+{"agent":"runner","phase":"matrix","item":"geostyler-sld-parser","event":"install.done","ts":"2026-12-22T11:05:03.552Z","runId":"night-2026-12-22e-target-1","seq":305}
+{"agent":"runner","phase":"matrix","item":"ringcentral-web-phone","event":"candidate.fail","detail":"fail (32341ms)","ts":"2026-12-22T11:05:08.123Z","runId":"night-2026-12-22e-target-1","seq":306}
+{"agent":"runner","phase":"matrix","item":"ringcentral-web-phone","event":"verdict","detail":"baseline-broken","ts":"2026-12-22T11:05:09.041Z","runId":"night-2026-12-22e-target-1","seq":307}
+{"agent":"runner","phase":"matrix","item":"@cyanheads/mcp-ts-core","event":"job.started","ts":"2026-12-22T11:05:09.494Z","runId":"night-2026-12-22e-target-1","seq":308}
+{"agent":"runner","phase":"matrix","item":"@jellybrick/dbus-next","event":"install.done","ts":"2026-12-22T11:05:12.229Z","runId":"night-2026-12-22e-target-1","seq":309}
+{"agent":"runner","phase":"matrix","item":"@jellybrick/dbus-next","event":"verdict","detail":"not-a-dependent","ts":"2026-12-22T11:05:14.764Z","runId":"night-2026-12-22e-target-1","seq":310}
+{"agent":"runner","phase":"matrix","item":"@vivliostyle/cli","event":"job.started","ts":"2026-12-22T11:05:15.272Z","runId":"night-2026-12-22e-target-1","seq":311}
+{"agent":"runner","phase":"matrix","item":"geostyler-sld-parser","event":"baseline.pass","detail":"pass (12487ms)","ts":"2026-12-22T11:05:25.116Z","runId":"night-2026-12-22e-target-1","seq":312}
+{"agent":"runner","phase":"matrix","item":"geostyler-sld-parser","event":"candidate.pass","detail":"pass (15344ms)","ts":"2026-12-22T11:05:47.326Z","runId":"night-2026-12-22e-target-1","seq":313}
+{"agent":"runner","phase":"matrix","item":"geostyler-sld-parser","event":"verdict","detail":"compatible","ts":"2026-12-22T11:05:47.335Z","runId":"night-2026-12-22e-target-1","seq":314}
+{"agent":"runner","phase":"matrix","item":"specmatic","event":"job.started","ts":"2026-12-22T11:05:48.602Z","runId":"night-2026-12-22e-target-1","seq":315}
+{"agent":"runner","phase":"matrix","item":"@cyanheads/mcp-ts-core","event":"install.done","ts":"2026-12-22T11:06:51.089Z","runId":"night-2026-12-22e-target-1","seq":316}
+{"agent":"runner","phase":"matrix","item":"@vivliostyle/cli","event":"install.done","ts":"2026-12-22T11:06:54.922Z","runId":"night-2026-12-22e-target-1","seq":317}
+{"agent":"runner","phase":"matrix","item":"@cyanheads/mcp-ts-core","event":"verdict","detail":"not-a-dependent","ts":"2026-12-22T11:06:59.880Z","runId":"night-2026-12-22e-target-1","seq":318}
+{"agent":"runner","phase":"matrix","item":"sfdx-hardis","event":"job.started","ts":"2026-12-22T11:07:00.453Z","runId":"night-2026-12-22e-target-1","seq":319}
+{"agent":"runner","phase":"matrix","item":"specmatic","event":"install.done","ts":"2026-12-22T11:07:02.519Z","runId":"night-2026-12-22e-target-1","seq":320}
+{"agent":"runner","phase":"matrix","item":"specmatic","event":"baseline.pass","detail":"pass (17735ms)","ts":"2026-12-22T11:07:28.213Z","runId":"night-2026-12-22e-target-1","seq":321}
+{"agent":"runner","phase":"matrix","item":"specmatic","event":"candidate.pass","detail":"pass (20875ms)","ts":"2026-12-22T11:07:58.227Z","runId":"night-2026-12-22e-target-1","seq":322}
+{"agent":"runner","phase":"matrix","item":"specmatic","event":"verdict","detail":"compatible","ts":"2026-12-22T11:07:58.239Z","runId":"night-2026-12-22e-target-1","seq":323}
+{"agent":"runner","phase":"matrix","item":"@rowanmanning/feed-parser","event":"job.started","ts":"2026-12-22T11:07:58.830Z","runId":"night-2026-12-22e-target-1","seq":324}
+{"agent":"runner","phase":"matrix","item":"@rowanmanning/feed-parser","event":"install.done","ts":"2026-12-22T11:08:29.555Z","runId":"night-2026-12-22e-target-1","seq":325}
+{"agent":"crew","phase":"matrix","event":"heartbeat","detail":{"queued":9,"leased":3,"done":46,"failed":0,"dead":0},"ts":"2026-12-22T11:09:41.190Z","runId":"night-2026-12-22e-target-1","seq":326}
+{"agent":"runner","phase":"matrix","item":"@rowanmanning/feed-parser","event":"baseline.fail","detail":"fail (72082ms)","ts":"2026-12-22T11:09:53.192Z","runId":"night-2026-12-22e-target-1","seq":327}
+{"agent":"runner","phase":"matrix","item":"@rowanmanning/feed-parser","event":"baseline.fail","detail":"fail (64760ms)","ts":"2026-12-22T11:10:58.057Z","runId":"night-2026-12-22e-target-1","seq":328}
+{"agent":"runner","phase":"matrix","item":"@vivliostyle/cli","event":"baseline.fail","detail":"fail (229451ms)","ts":"2026-12-22T11:11:04.873Z","runId":"night-2026-12-22e-target-1","seq":329}
+{"agent":"runner","phase":"matrix","item":"@rowanmanning/feed-parser","event":"candidate.fail","detail":"fail (58186ms)","ts":"2026-12-22T11:12:15.979Z","runId":"night-2026-12-22e-target-1","seq":330}
+{"agent":"runner","phase":"matrix","item":"@rowanmanning/feed-parser","event":"verdict","detail":"baseline-broken","ts":"2026-12-22T11:12:17.302Z","runId":"night-2026-12-22e-target-1","seq":331}
+{"agent":"runner","phase":"matrix","item":"@dangahagan/weather-mcp","event":"job.started","ts":"2026-12-22T11:12:19.218Z","runId":"night-2026-12-22e-target-1","seq":332}
+{"agent":"runner","phase":"matrix","item":"@dangahagan/weather-mcp","event":"install.done","ts":"2026-12-22T11:12:52.284Z","runId":"night-2026-12-22e-target-1","seq":333}
+{"agent":"runner","phase":"matrix","item":"@dangahagan/weather-mcp","event":"verdict","detail":"not-a-dependent","ts":"2026-12-22T11:12:55.411Z","runId":"night-2026-12-22e-target-1","seq":334}
+{"agent":"runner","phase":"matrix","item":"@camunda8/sdk","event":"job.started","ts":"2026-12-22T11:12:56.468Z","runId":"night-2026-12-22e-target-1","seq":335}
+{"agent":"runner","phase":"matrix","item":"sfdx-hardis","event":"install.done","ts":"2026-12-22T11:13:29.524Z","runId":"night-2026-12-22e-target-1","seq":336}
+{"agent":"runner","phase":"matrix","item":"@camunda8/sdk","event":"install.done","ts":"2026-12-22T11:14:31.826Z","runId":"night-2026-12-22e-target-1","seq":337}
+{"agent":"crew","phase":"matrix","event":"heartbeat","detail":{"queued":7,"leased":3,"done":48,"failed":0,"dead":0},"ts":"2026-12-22T11:14:41.186Z","runId":"night-2026-12-22e-target-1","seq":338}
+{"agent":"runner","phase":"matrix","item":"@vivliostyle/cli","event":"baseline.fail","detail":"fail (244372ms)","ts":"2026-12-22T11:15:09.256Z","runId":"night-2026-12-22e-target-1","seq":339}
+{"agent":"runner","phase":"matrix","item":"sfdx-hardis","event":"baseline.pass","detail":"pass (122710ms)","ts":"2026-12-22T11:16:03.499Z","runId":"night-2026-12-22e-target-1","seq":340}
+{"agent":"runner","phase":"matrix","item":"@camunda8/sdk","event":"baseline.fail","detail":"fail (117003ms)","ts":"2026-12-22T11:16:58.076Z","runId":"night-2026-12-22e-target-1","seq":341}
+{"agent":"runner","phase":"matrix","item":"sfdx-hardis","event":"candidate.pass","detail":"pass (114898ms)","ts":"2026-12-22T11:18:17.354Z","runId":"night-2026-12-22e-target-1","seq":342}
+{"agent":"runner","phase":"matrix","item":"sfdx-hardis","event":"verdict","detail":"compatible","ts":"2026-12-22T11:18:17.383Z","runId":"night-2026-12-22e-target-1","seq":343}
+{"agent":"runner","phase":"matrix","item":"@faustwp/core","event":"job.started","ts":"2026-12-22T11:18:18.212Z","runId":"night-2026-12-22e-target-1","seq":344}
+{"agent":"runner","phase":"matrix","item":"@camunda8/sdk","event":"baseline.fail","detail":"fail (120740ms)","ts":"2026-12-22T11:18:58.832Z","runId":"night-2026-12-22e-target-1","seq":345}
+{"agent":"runner","phase":"matrix","item":"@vivliostyle/cli","event":"candidate.fail","detail":"fail (231989ms)","ts":"2026-12-22T11:19:32.783Z","runId":"night-2026-12-22e-target-1","seq":346}
+{"agent":"crew","phase":"matrix","event":"heartbeat","detail":{"queued":6,"leased":3,"done":49,"failed":0,"dead":0},"ts":"2026-12-22T11:19:41.193Z","runId":"night-2026-12-22e-target-1","seq":347}
+{"agent":"runner","phase":"matrix","item":"@vivliostyle/cli","event":"verdict","detail":"baseline-broken","ts":"2026-12-22T11:19:43.496Z","runId":"night-2026-12-22e-target-1","seq":348}
+{"agent":"runner","phase":"matrix","item":"@dicebear/converter","event":"job.started","ts":"2026-12-22T11:19:44.143Z","runId":"night-2026-12-22e-target-1","seq":349}
+{"agent":"runner","phase":"matrix","item":"@dicebear/converter","event":"install.done","ts":"2026-12-22T11:21:54.485Z","runId":"night-2026-12-22e-target-1","seq":350}
+{"agent":"runner","phase":"matrix","item":"@camunda8/sdk","event":"candidate.fail","detail":"fail (166224ms)","ts":"2026-12-22T11:22:02.404Z","runId":"night-2026-12-22e-target-1","seq":351}
+{"agent":"runner","phase":"matrix","item":"@camunda8/sdk","event":"verdict","detail":"baseline-broken","ts":"2026-12-22T11:22:05.089Z","runId":"night-2026-12-22e-target-1","seq":352}
+{"agent":"runner","phase":"matrix","item":"@faustwp/core","event":"install.done","ts":"2026-12-22T11:22:05.678Z","runId":"night-2026-12-22e-target-1","seq":353}
+{"agent":"runner","phase":"matrix","item":"@juspay/neurolink","event":"job.started","ts":"2026-12-22T11:22:05.968Z","runId":"night-2026-12-22e-target-1","seq":354}
+{"agent":"crew","phase":"matrix","event":"heartbeat","detail":{"queued":4,"leased":3,"done":51,"failed":0,"dead":0},"ts":"2026-12-22T11:24:41.222Z","runId":"night-2026-12-22e-target-1","seq":355}
+{"agent":"runner","phase":"matrix","item":"@faustwp/core","event":"baseline.pass","detail":"pass (192419ms)","ts":"2026-12-22T11:25:41.654Z","runId":"night-2026-12-22e-target-1","seq":356}
+{"agent":"runner","phase":"matrix","item":"@dicebear/converter","event":"baseline.pass","detail":"pass (278145ms)","ts":"2026-12-22T11:26:54.834Z","runId":"night-2026-12-22e-target-1","seq":357}
+{"agent":"crew","phase":"matrix","event":"heartbeat","detail":{"queued":4,"leased":3,"done":51,"failed":0,"dead":0},"ts":"2026-12-22T11:29:41.268Z","runId":"night-2026-12-22e-target-1","seq":358}
+{"agent":"runner","phase":"matrix","item":"@juspay/neurolink","event":"install.done","ts":"2026-12-22T11:29:57.135Z","runId":"night-2026-12-22e-target-1","seq":359}
+{"agent":"runner","phase":"matrix","item":"@faustwp/core","event":"candidate.pass","detail":"pass (174700ms)","ts":"2026-12-22T11:30:10.692Z","runId":"night-2026-12-22e-target-1","seq":360}
+{"agent":"runner","phase":"matrix","item":"@faustwp/core","event":"verdict","detail":"compatible","ts":"2026-12-22T11:30:10.707Z","runId":"night-2026-12-22e-target-1","seq":361}
+{"agent":"runner","phase":"matrix","item":"ebay-api","event":"job.started","ts":"2026-12-22T11:30:11.269Z","runId":"night-2026-12-22e-target-1","seq":362}
+{"agent":"runner","phase":"matrix","item":"@dicebear/converter","event":"candidate.pass","detail":"pass (185919ms)","ts":"2026-12-22T11:30:25.422Z","runId":"night-2026-12-22e-target-1","seq":363}
+{"agent":"runner","phase":"matrix","item":"@dicebear/converter","event":"verdict","detail":"compatible","ts":"2026-12-22T11:30:25.429Z","runId":"night-2026-12-22e-target-1","seq":364}
+{"agent":"runner","phase":"matrix","item":"@better-upload/server","event":"job.started","ts":"2026-12-22T11:30:26.001Z","runId":"night-2026-12-22e-target-1","seq":365}
+{"agent":"runner","phase":"matrix","item":"ebay-api","event":"install.done","ts":"2026-12-22T11:30:42.115Z","runId":"night-2026-12-22e-target-1","seq":366}
+{"agent":"runner","phase":"matrix","item":"ebay-api","event":"baseline.fail","detail":"fail (17045ms)","ts":"2026-12-22T11:31:12.261Z","runId":"night-2026-12-22e-target-1","seq":367}
+{"agent":"runner","phase":"matrix","item":"ebay-api","event":"baseline.fail","detail":"fail (16271ms)","ts":"2026-12-22T11:31:28.540Z","runId":"night-2026-12-22e-target-1","seq":368}
+{"agent":"runner","phase":"matrix","item":"ebay-api","event":"candidate.fail","detail":"fail (12450ms)","ts":"2026-12-22T11:31:53.640Z","runId":"night-2026-12-22e-target-1","seq":369}
+{"agent":"runner","phase":"matrix","item":"ebay-api","event":"candidate.fail","detail":"fail (20364ms)","ts":"2026-12-22T11:32:14.010Z","runId":"night-2026-12-22e-target-1","seq":370}
+{"agent":"runner","phase":"matrix","item":"@better-upload/server","event":"install.done","ts":"2026-12-22T11:32:14.117Z","runId":"night-2026-12-22e-target-1","seq":371}
+{"agent":"runner","phase":"matrix","item":"ebay-api","event":"candidate.fail","detail":"fail (8038ms)","ts":"2026-12-22T11:32:22.054Z","runId":"night-2026-12-22e-target-1","seq":372}
+{"agent":"runner","phase":"matrix","item":"ebay-api","event":"verdict","detail":"baseline-broken","ts":"2026-12-22T11:32:22.597Z","runId":"night-2026-12-22e-target-1","seq":373}
+{"agent":"runner","phase":"matrix","item":"apigeelint","event":"job.started","ts":"2026-12-22T11:32:23.055Z","runId":"night-2026-12-22e-target-1","seq":374}
+{"agent":"runner","phase":"matrix","item":"@better-upload/server","event":"baseline.pass","detail":"pass (10998ms)","ts":"2026-12-22T11:32:36.309Z","runId":"night-2026-12-22e-target-1","seq":375}
+{"agent":"runner","phase":"matrix","item":"@better-upload/server","event":"candidate.pass","detail":"pass (9326ms)","ts":"2026-12-22T11:32:53.869Z","runId":"night-2026-12-22e-target-1","seq":376}
+{"agent":"runner","phase":"matrix","item":"@better-upload/server","event":"verdict","detail":"compatible","ts":"2026-12-22T11:32:53.876Z","runId":"night-2026-12-22e-target-1","seq":377}
+{"agent":"runner","phase":"matrix","item":"geostyler-qgis-parser","event":"job.started","ts":"2026-12-22T11:32:54.433Z","runId":"night-2026-12-22e-target-1","seq":378}
+{"agent":"runner","phase":"matrix","item":"@juspay/neurolink","event":"baseline.fail","detail":"fail (156654ms)","ts":"2026-12-22T11:33:02.018Z","runId":"night-2026-12-22e-target-1","seq":379}
+{"agent":"runner","phase":"matrix","item":"geostyler-qgis-parser","event":"install.done","ts":"2026-12-22T11:33:31.558Z","runId":"night-2026-12-22e-target-1","seq":380}
+{"agent":"runner","phase":"matrix","item":"geostyler-qgis-parser","event":"verdict","detail":"not-a-dependent","ts":"2026-12-22T11:33:34.500Z","runId":"night-2026-12-22e-target-1","seq":381}
+{"agent":"runner","phase":"matrix","item":"apigeelint","event":"install.done","ts":"2026-12-22T11:33:45.692Z","runId":"night-2026-12-22e-target-1","seq":382}
+{"agent":"runner","phase":"matrix","item":"apigeelint","event":"baseline.pass","detail":"pass (2141ms)","ts":"2026-12-22T11:33:54.817Z","runId":"night-2026-12-22e-target-1","seq":383}
+{"agent":"runner","phase":"matrix","item":"apigeelint","event":"candidate.pass","detail":"pass (2013ms)","ts":"2026-12-22T11:34:05.170Z","runId":"night-2026-12-22e-target-1","seq":384}
+{"agent":"runner","phase":"matrix","item":"apigeelint","event":"verdict","detail":"compatible","ts":"2026-12-22T11:34:05.176Z","runId":"night-2026-12-22e-target-1","seq":385}
+{"agent":"runner","phase":"matrix","item":"@juspay/neurolink","event":"baseline.fail","detail":"fail (90522ms)","ts":"2026-12-22T11:34:32.546Z","runId":"night-2026-12-22e-target-1","seq":386}
+{"agent":"crew","phase":"matrix","event":"heartbeat","detail":{"queued":0,"leased":1,"done":57,"failed":0,"dead":0},"ts":"2026-12-22T11:34:41.213Z","runId":"night-2026-12-22e-target-1","seq":387}
+{"agent":"runner","phase":"matrix","item":"@juspay/neurolink","event":"candidate.fail","detail":"fail (79098ms)","ts":"2026-12-22T11:35:58.245Z","runId":"night-2026-12-22e-target-1","seq":388}
+{"agent":"runner","phase":"matrix","item":"@juspay/neurolink","event":"verdict","detail":"baseline-broken","ts":"2026-12-22T11:35:59.670Z","runId":"night-2026-12-22e-target-1","seq":389}
+{"agent":"runner","phase":"matrix","event":"finished","detail":{"queued":0,"leased":0,"done":58,"failed":0,"dead":0},"ts":"2026-12-22T11:35:59.701Z","runId":"night-2026-12-22e-target-1","seq":390}
+{"agent":"judge","phase":"judge","event":"started","ts":"2026-12-22T11:35:59.766Z","runId":"night-2026-12-22e-target-1","seq":391}
+{"agent":"judge","phase":"judge","event":"model.requested","ts":"2026-12-22T11:36:04.004Z","runId":"night-2026-12-22e-target-1","seq":392}
+{"agent":"judge","phase":"judge","item":"f8c0c4a597a9b5f0","event":"cluster.judged","detail":"library-regression","ts":"2026-12-22T11:36:11.126Z","runId":"night-2026-12-22e-target-1","seq":393}
+{"agent":"judge","phase":"judge","event":"model.requested","ts":"2026-12-22T11:36:11.162Z","runId":"night-2026-12-22e-target-1","seq":394}
+{"agent":"judge","phase":"judge","item":"ffb024abe11b4a5c","event":"cluster.judged","detail":"library-regression","ts":"2026-12-22T11:36:56.206Z","runId":"night-2026-12-22e-target-1","seq":395}
+{"agent":"judge","phase":"judge","event":"finished","ts":"2026-12-22T11:36:56.227Z","runId":"night-2026-12-22e-target-1","seq":396}
+{"agent":"bisector","phase":"bisect","event":"started","ts":"2026-12-22T11:36:56.235Z","runId":"night-2026-12-22e-target-1","seq":397}
+{"agent":"runner","phase":"bisect","event":"retest.executed","item":"@salesforce/source-tracking","detail":"fail","ts":"2026-12-22T11:37:15.511Z","runId":"night-2026-12-22e-target-1","seq":398}
+{"agent":"bisector","phase":"bisect","item":"f8c0c4a597a9b5f0","event":"probe","detail":"f529642d760ef53bb9115ad4798af5dc77ac22c4 → fail","ts":"2026-12-22T11:37:15.516Z","runId":"night-2026-12-22e-target-1","seq":399}
+{"agent":"runner","phase":"bisect","event":"retest.executed","item":"@salesforce/source-tracking","detail":"fail","ts":"2026-12-22T11:37:49.563Z","runId":"night-2026-12-22e-target-1","seq":400}
+{"agent":"bisector","phase":"bisect","item":"f8c0c4a597a9b5f0","event":"probe","detail":"79a8dde50cebaeeda75cc1ad5b97c328da106316 → fail","ts":"2026-12-22T11:37:49.568Z","runId":"night-2026-12-22e-target-1","seq":401}
+{"agent":"runner","phase":"bisect","event":"retest.executed","item":"@salesforce/source-tracking","detail":"fail","ts":"2026-12-22T11:38:25.688Z","runId":"night-2026-12-22e-target-1","seq":402}
+{"agent":"bisector","phase":"bisect","item":"f8c0c4a597a9b5f0","event":"probe","detail":"f44b9236f4bee07bba75f0549fe86c981b1aeeef → fail","ts":"2026-12-22T11:38:25.694Z","runId":"night-2026-12-22e-target-1","seq":403}
+{"agent":"runner","phase":"bisect","event":"retest.executed","item":"@salesforce/source-tracking","detail":"fail","ts":"2026-12-22T11:39:01.533Z","runId":"night-2026-12-22e-target-1","seq":404}
+{"agent":"bisector","phase":"bisect","item":"f8c0c4a597a9b5f0","event":"probe","detail":"869ec8b3588304a3a6aa9f22e38445e06d4547c8 → fail","ts":"2026-12-22T11:39:01.554Z","runId":"night-2026-12-22e-target-1","seq":405}
+{"agent":"runner","phase":"bisect","event":"retest.executed","item":"@aws-sdk/xml-builder","detail":"fail","ts":"2026-12-22T11:39:09.108Z","runId":"night-2026-12-22e-target-1","seq":406}
+{"agent":"bisector","phase":"bisect","item":"ffb024abe11b4a5c","event":"probe","detail":"f529642d760ef53bb9115ad4798af5dc77ac22c4 → fail","ts":"2026-12-22T11:39:09.114Z","runId":"night-2026-12-22e-target-1","seq":407}
+{"agent":"runner","phase":"bisect","event":"retest.executed","item":"@aws-sdk/xml-builder","detail":"fail","ts":"2026-12-22T11:39:17.246Z","runId":"night-2026-12-22e-target-1","seq":408}
+{"agent":"bisector","phase":"bisect","item":"ffb024abe11b4a5c","event":"probe","detail":"79a8dde50cebaeeda75cc1ad5b97c328da106316 → fail","ts":"2026-12-22T11:39:17.267Z","runId":"night-2026-12-22e-target-1","seq":409}
+{"agent":"runner","phase":"bisect","event":"retest.executed","item":"@aws-sdk/xml-builder","detail":"fail","ts":"2026-12-22T11:39:25.724Z","runId":"night-2026-12-22e-target-1","seq":410}
+{"agent":"bisector","phase":"bisect","item":"ffb024abe11b4a5c","event":"probe","detail":"f44b9236f4bee07bba75f0549fe86c981b1aeeef → fail","ts":"2026-12-22T11:39:25.732Z","runId":"night-2026-12-22e-target-1","seq":411}
+{"agent":"runner","phase":"bisect","event":"retest.executed","item":"@aws-sdk/xml-builder","detail":"fail","ts":"2026-12-22T11:39:33.323Z","runId":"night-2026-12-22e-target-1","seq":412}
+{"agent":"bisector","phase":"bisect","item":"ffb024abe11b4a5c","event":"probe","detail":"869ec8b3588304a3a6aa9f22e38445e06d4547c8 → fail","ts":"2026-12-22T11:39:33.327Z","runId":"night-2026-12-22e-target-1","seq":413}
+{"agent":"bisector","phase":"bisect","event":"finished","ts":"2026-12-22T11:39:33.335Z","runId":"night-2026-12-22e-target-1","seq":414}
+{"agent":"fixer","phase":"fix","event":"started","ts":"2026-12-22T11:39:33.342Z","runId":"night-2026-12-22e-target-1","seq":415}
+{"agent":"fixer","phase":"fix","event":"model.requested","item":"f8c0c4a597a9b5f0","ts":"2026-12-22T11:39:35.746Z","runId":"night-2026-12-22e-target-1","seq":416}
+{"agent":"crew","phase":"fix","event":"heartbeat","detail":{"queued":0,"leased":0,"done":58,"failed":0,"dead":0},"ts":"2026-12-22T11:39:41.221Z","runId":"night-2026-12-22e-target-1","seq":417}
+{"agent":"runner","phase":"fix","event":"retest.executed","item":"@salesforce/agents","detail":"pass","ts":"2026-12-22T11:43:45.457Z","runId":"night-2026-12-22e-target-1","seq":418}
+{"agent":"runner","phase":"fix","event":"retest.executed","item":"@salesforce/packaging","detail":"pass","ts":"2026-12-22T11:44:33.543Z","runId":"night-2026-12-22e-target-1","seq":419}
+{"agent":"crew","phase":"fix","event":"heartbeat","detail":{"queued":0,"leased":0,"done":58,"failed":0,"dead":0},"ts":"2026-12-22T11:44:41.226Z","runId":"night-2026-12-22e-target-1","seq":420}
+{"agent":"runner","phase":"fix","event":"retest.executed","item":"@salesforce/source-deploy-retrieve","detail":"pass","ts":"2026-12-22T11:45:27.500Z","runId":"night-2026-12-22e-target-1","seq":421}
+{"agent":"runner","phase":"fix","event":"retest.executed","item":"@salesforce/source-tracking","detail":"pass","ts":"2026-12-22T11:46:00.255Z","runId":"night-2026-12-22e-target-1","seq":422}
+{"agent":"gatekeeper","phase":"fix","event":"dependent-proof","item":"f8c0c4a597a9b5f0","detail":"attempt 1: passed","ts":"2026-12-22T11:46:00.258Z","runId":"night-2026-12-22e-target-1","seq":423}
+{"agent":"fixer","phase":"fix","item":"f8c0c4a597a9b5f0","event":"pr.open","detail":"#7","ts":"2026-12-22T11:46:09.434Z","runId":"night-2026-12-22e-target-1","seq":424}
+{"agent":"gatekeeper","phase":"fix","event":"quality-gate","item":"f8c0c4a597a9b5f0","detail":"attempt 1: passed","ts":"2026-12-22T11:47:14.114Z","runId":"night-2026-12-22e-target-1","seq":425}
+{"agent":"fixer","phase":"fix","event":"model.requested","item":"ffb024abe11b4a5c","ts":"2026-12-22T11:47:15.356Z","runId":"night-2026-12-22e-target-1","seq":426}
+{"agent":"crew","phase":"fix","event":"heartbeat","detail":{"queued":0,"leased":0,"done":58,"failed":0,"dead":0},"ts":"2026-12-22T11:49:41.224Z","runId":"night-2026-12-22e-target-1","seq":427}
+{"agent":"runner","phase":"fix","event":"retest.executed","item":"@aws-sdk/xml-builder","detail":"pass","ts":"2026-12-22T11:51:28.176Z","runId":"night-2026-12-22e-target-1","seq":428}
+{"agent":"gatekeeper","phase":"fix","event":"dependent-proof","item":"ffb024abe11b4a5c","detail":"attempt 1: passed","ts":"2026-12-22T11:51:28.180Z","runId":"night-2026-12-22e-target-1","seq":429}
+{"agent":"fixer","phase":"fix","item":"ffb024abe11b4a5c","event":"pr.open","detail":"#8","ts":"2026-12-22T11:51:36.689Z","runId":"night-2026-12-22e-target-1","seq":430}
+{"agent":"gatekeeper","phase":"fix","event":"quality-gate","item":"ffb024abe11b4a5c","detail":"attempt 1: passed","ts":"2026-12-22T11:52:41.309Z","runId":"night-2026-12-22e-target-1","seq":431}
+{"agent":"fixer","phase":"fix","event":"finished","ts":"2026-12-22T11:52:41.322Z","runId":"night-2026-12-22e-target-1","seq":432}
+{"agent":"gatekeeper","phase":"verify","event":"started","ts":"2026-12-22T11:52:41.331Z","runId":"night-2026-12-22e-target-1","seq":433}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@salesforce/agents","detail":"pass","ts":"2026-12-22T11:53:04.296Z","runId":"night-2026-12-22e-target-1","seq":434}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@salesforce/packaging","detail":"pass","ts":"2026-12-22T11:53:46.269Z","runId":"night-2026-12-22e-target-1","seq":435}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@salesforce/source-deploy-retrieve","detail":"pass","ts":"2026-12-22T11:54:33.293Z","runId":"night-2026-12-22e-target-1","seq":436}
+{"agent":"crew","phase":"verify","event":"heartbeat","detail":{"queued":0,"leased":0,"done":58,"failed":0,"dead":0},"ts":"2026-12-22T11:54:41.242Z","runId":"night-2026-12-22e-target-1","seq":437}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@salesforce/source-tracking","detail":"pass","ts":"2026-12-22T11:55:06.135Z","runId":"night-2026-12-22e-target-1","seq":438}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@allurereport/reader","detail":"pass","ts":"2026-12-22T11:55:22.615Z","runId":"night-2026-12-22e-target-1","seq":439}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@asyncapi/modelina","detail":"pass","ts":"2026-12-22T11:55:35.284Z","runId":"night-2026-12-22e-target-1","seq":440}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@better-upload/server","detail":"pass","ts":"2026-12-22T11:55:45.893Z","runId":"night-2026-12-22e-target-1","seq":441}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@dicebear/converter","detail":"pass","ts":"2026-12-22T11:56:56.500Z","runId":"night-2026-12-22e-target-1","seq":442}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@faustwp/core","detail":"pass","ts":"2026-12-22T11:58:04.198Z","runId":"night-2026-12-22e-target-1","seq":443}
+{"agent":"crew","phase":"verify","event":"heartbeat","detail":{"queued":0,"leased":0,"done":58,"failed":0,"dead":0},"ts":"2026-12-22T11:59:41.244Z","runId":"night-2026-12-22e-target-1","seq":444}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@langchain/community","detail":"pass","ts":"2026-12-22T11:59:44.439Z","runId":"night-2026-12-22e-target-1","seq":445}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@lwc/eslint-plugin-lwc","detail":"pass","ts":"2026-12-22T11:59:55.690Z","runId":"night-2026-12-22e-target-1","seq":446}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@metamask/snaps-utils","detail":"pass","ts":"2026-12-22T12:00:04.816Z","runId":"night-2026-12-22e-target-1","seq":447}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@mobilenext/mobile-mcp","detail":"pass","ts":"2026-12-22T12:00:15.342Z","runId":"night-2026-12-22e-target-1","seq":448}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@salesforce/metadata-enrichment","detail":"pass","ts":"2026-12-22T12:00:29.817Z","runId":"night-2026-12-22e-target-1","seq":449}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@salesforce/plugin-agent","detail":"pass","ts":"2026-12-22T12:01:23.892Z","runId":"night-2026-12-22e-target-1","seq":450}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@salesforce/plugin-sobject","detail":"pass","ts":"2026-12-22T12:01:47.146Z","runId":"night-2026-12-22e-target-1","seq":451}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@statelyai/graph","detail":"pass","ts":"2026-12-22T12:01:58.381Z","runId":"night-2026-12-22e-target-1","seq":452}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@techspokes/typescript-wsdl-client","detail":"pass","ts":"2026-12-22T12:02:10.335Z","runId":"night-2026-12-22e-target-1","seq":453}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@ui5/linter","detail":"pass","ts":"2026-12-22T12:03:07.010Z","runId":"night-2026-12-22e-target-1","seq":454}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@ui5/mcp-server","detail":"pass","ts":"2026-12-22T12:03:19.869Z","runId":"night-2026-12-22e-target-1","seq":455}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"apigeelint","detail":"pass","ts":"2026-12-22T12:03:25.795Z","runId":"night-2026-12-22e-target-1","seq":456}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"commit-and-tag-version","detail":"pass","ts":"2026-12-22T12:03:47.742Z","runId":"night-2026-12-22e-target-1","seq":457}
+{"agent":"crew","phase":"verify","event":"heartbeat","detail":{"queued":0,"leased":0,"done":58,"failed":0,"dead":0},"ts":"2026-12-22T12:04:41.250Z","runId":"night-2026-12-22e-target-1","seq":458}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"filestack-js","detail":"pass","ts":"2026-12-22T12:05:20.479Z","runId":"night-2026-12-22e-target-1","seq":459}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"geostyler-sld-parser","detail":"pass","ts":"2026-12-22T12:05:32.056Z","runId":"night-2026-12-22e-target-1","seq":460}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"lambda-live-debugger","detail":"pass","ts":"2026-12-22T12:05:46.427Z","runId":"night-2026-12-22e-target-1","seq":461}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"mailauth","detail":"pass","ts":"2026-12-22T12:05:55.698Z","runId":"night-2026-12-22e-target-1","seq":462}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"markdown-docx","detail":"pass","ts":"2026-12-22T12:06:05.076Z","runId":"night-2026-12-22e-target-1","seq":463}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"mdb-reader","detail":"pass","ts":"2026-12-22T12:06:24.531Z","runId":"night-2026-12-22e-target-1","seq":464}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"merge-cobertura","detail":"pass","ts":"2026-12-22T12:06:32.228Z","runId":"night-2026-12-22e-target-1","seq":465}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"minio","detail":"pass","ts":"2026-12-22T12:06:39.123Z","runId":"night-2026-12-22e-target-1","seq":466}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"openapi-sampler","detail":"pass","ts":"2026-12-22T12:06:49.829Z","runId":"night-2026-12-22e-target-1","seq":467}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"promptfoo","detail":"pass","ts":"2026-12-22T12:07:01.860Z","runId":"night-2026-12-22e-target-1","seq":468}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"sfdx-hardis","detail":"pass","ts":"2026-12-22T12:07:44.739Z","runId":"night-2026-12-22e-target-1","seq":469}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"specmatic","detail":"pass","ts":"2026-12-22T12:07:58.478Z","runId":"night-2026-12-22e-target-1","seq":470}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"svglint","detail":"pass","ts":"2026-12-22T12:08:10.054Z","runId":"night-2026-12-22e-target-1","seq":471}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"test-results-parser","detail":"pass","ts":"2026-12-22T12:08:16.532Z","runId":"night-2026-12-22e-target-1","seq":472}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"webdav","detail":"pass","ts":"2026-12-22T12:08:31.748Z","runId":"night-2026-12-22e-target-1","seq":473}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@aws-sdk/xml-builder","detail":"pass","ts":"2026-12-22T12:08:38.826Z","runId":"night-2026-12-22e-target-1","seq":474}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@allurereport/reader","detail":"pass","ts":"2026-12-22T12:08:55.015Z","runId":"night-2026-12-22e-target-1","seq":475}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@asyncapi/modelina","detail":"pass","ts":"2026-12-22T12:09:05.823Z","runId":"night-2026-12-22e-target-1","seq":476}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@better-upload/server","detail":"pass","ts":"2026-12-22T12:09:15.425Z","runId":"night-2026-12-22e-target-1","seq":477}
+{"agent":"crew","phase":"verify","event":"heartbeat","detail":{"queued":0,"leased":0,"done":58,"failed":0,"dead":0},"ts":"2026-12-22T12:09:41.251Z","runId":"night-2026-12-22e-target-1","seq":478}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@dicebear/converter","detail":"pass","ts":"2026-12-22T12:10:22.748Z","runId":"night-2026-12-22e-target-1","seq":479}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@faustwp/core","detail":"pass","ts":"2026-12-22T12:11:36.487Z","runId":"night-2026-12-22e-target-1","seq":480}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@langchain/community","detail":"pass","ts":"2026-12-22T12:13:33.041Z","runId":"night-2026-12-22e-target-1","seq":481}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@lwc/eslint-plugin-lwc","detail":"pass","ts":"2026-12-22T12:13:46.011Z","runId":"night-2026-12-22e-target-1","seq":482}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@metamask/snaps-utils","detail":"pass","ts":"2026-12-22T12:13:56.375Z","runId":"night-2026-12-22e-target-1","seq":483}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@mobilenext/mobile-mcp","detail":"pass","ts":"2026-12-22T12:14:09.260Z","runId":"night-2026-12-22e-target-1","seq":484}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@salesforce/metadata-enrichment","detail":"pass","ts":"2026-12-22T12:14:27.379Z","runId":"night-2026-12-22e-target-1","seq":485}
+{"agent":"crew","phase":"verify","event":"heartbeat","detail":{"queued":0,"leased":0,"done":58,"failed":0,"dead":0},"ts":"2026-12-22T12:14:41.270Z","runId":"night-2026-12-22e-target-1","seq":486}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@salesforce/plugin-agent","detail":"pass","ts":"2026-12-22T12:15:34.034Z","runId":"night-2026-12-22e-target-1","seq":487}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@salesforce/plugin-sobject","detail":"pass","ts":"2026-12-22T12:16:01.706Z","runId":"night-2026-12-22e-target-1","seq":488}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@statelyai/graph","detail":"pass","ts":"2026-12-22T12:16:15.980Z","runId":"night-2026-12-22e-target-1","seq":489}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@techspokes/typescript-wsdl-client","detail":"pass","ts":"2026-12-22T12:16:30.684Z","runId":"night-2026-12-22e-target-1","seq":490}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@ui5/linter","detail":"pass","ts":"2026-12-22T12:17:32.540Z","runId":"night-2026-12-22e-target-1","seq":491}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"@ui5/mcp-server","detail":"pass","ts":"2026-12-22T12:17:46.390Z","runId":"night-2026-12-22e-target-1","seq":492}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"apigeelint","detail":"pass","ts":"2026-12-22T12:17:53.820Z","runId":"night-2026-12-22e-target-1","seq":493}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"commit-and-tag-version","detail":"pass","ts":"2026-12-22T12:18:16.001Z","runId":"night-2026-12-22e-target-1","seq":494}
+{"agent":"crew","phase":"verify","event":"heartbeat","detail":{"queued":0,"leased":0,"done":58,"failed":0,"dead":0},"ts":"2026-12-22T12:19:41.277Z","runId":"night-2026-12-22e-target-1","seq":495}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"filestack-js","detail":"pass","ts":"2026-12-22T12:19:56.519Z","runId":"night-2026-12-22e-target-1","seq":496}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"geostyler-sld-parser","detail":"pass","ts":"2026-12-22T12:20:09.279Z","runId":"night-2026-12-22e-target-1","seq":497}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"lambda-live-debugger","detail":"pass","ts":"2026-12-22T12:20:23.950Z","runId":"night-2026-12-22e-target-1","seq":498}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"mailauth","detail":"pass","ts":"2026-12-22T12:20:32.519Z","runId":"night-2026-12-22e-target-1","seq":499}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"markdown-docx","detail":"pass","ts":"2026-12-22T12:20:41.491Z","runId":"night-2026-12-22e-target-1","seq":500}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"mdb-reader","detail":"pass","ts":"2026-12-22T12:21:02.801Z","runId":"night-2026-12-22e-target-1","seq":501}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"merge-cobertura","detail":"pass","ts":"2026-12-22T12:21:10.841Z","runId":"night-2026-12-22e-target-1","seq":502}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"minio","detail":"pass","ts":"2026-12-22T12:21:18.813Z","runId":"night-2026-12-22e-target-1","seq":503}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"openapi-sampler","detail":"pass","ts":"2026-12-22T12:21:30.250Z","runId":"night-2026-12-22e-target-1","seq":504}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"promptfoo","detail":"pass","ts":"2026-12-22T12:21:42.789Z","runId":"night-2026-12-22e-target-1","seq":505}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"sfdx-hardis","detail":"pass","ts":"2026-12-22T12:22:28.380Z","runId":"night-2026-12-22e-target-1","seq":506}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"specmatic","detail":"pass","ts":"2026-12-22T12:22:43.285Z","runId":"night-2026-12-22e-target-1","seq":507}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"svglint","detail":"pass","ts":"2026-12-22T12:22:55.378Z","runId":"night-2026-12-22e-target-1","seq":508}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"test-results-parser","detail":"pass","ts":"2026-12-22T12:23:01.256Z","runId":"night-2026-12-22e-target-1","seq":509}
+{"agent":"runner","phase":"verify","event":"retest.executed","item":"webdav","detail":"pass","ts":"2026-12-22T12:23:16.330Z","runId":"night-2026-12-22e-target-1","seq":510}
+{"agent":"gatekeeper","phase":"verify","event":"finished","ts":"2026-12-22T12:23:16.354Z","runId":"night-2026-12-22e-target-1","seq":511}
+{"agent":"herald","phase":"report","event":"started","ts":"2026-12-22T12:23:16.365Z","runId":"night-2026-12-22e-target-1","seq":512}
+{"agent":"herald","phase":"report","event":"finished","ts":"2026-12-22T12:23:17.192Z","runId":"night-2026-12-22e-target-1","seq":513}
+{"agent":"crew","phase":"run","event":"run.finished","ts":"2026-12-22T12:23:17.211Z","runId":"night-2026-12-22e-target-1","seq":514}
+{"agent":"crew","phase":"report","event":"volumes.pruned","ts":"2026-12-22T12:24:17.532Z","runId":"night-2026-12-22e-target-1","seq":515}

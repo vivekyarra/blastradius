@@ -1,0 +1,54 @@
+[
+  {
+    "cluster": "f8c0c4a597a9b5f0",
+    "culprit": {
+      "sha": "869ec8b3588304a3a6aa9f22e38445e06d4547c8",
+      "subject": "Use @nodable/entities v2.1.0",
+      "authorDate": "2026-04-16T13:56:35+05:30",
+      "changedFiles": [
+        "CHANGELOG.md",
+        "docs/v4, v5/2.XMLparseOptions.md",
+        "docs/v4, v5/5.Entities.md",
+        "lib/fxp.d.cts",
+        "package-lock.json",
+        "package.json",
+        "spec/entities_security_spec.js",
+        "spec/entities_spec.js",
+        "spec/html_spec.js",
+        "src/fxp.d.ts",
+        "src/xmlparser/DocTypeReader.js",
+        "src/xmlparser/OptionsBuilder.js",
+        "src/xmlparser/OrderedObjParser.js",
+        "src/xmlparser/XMLParser.js",
+        "yarn.lock"
+      ]
+    },
+    "probeCount": 4
+  },
+  {
+    "cluster": "ffb024abe11b4a5c",
+    "culprit": {
+      "sha": "869ec8b3588304a3a6aa9f22e38445e06d4547c8",
+      "subject": "Use @nodable/entities v2.1.0",
+      "authorDate": "2026-04-16T13:56:35+05:30",
+      "changedFiles": [
+        "CHANGELOG.md",
+        "docs/v4, v5/2.XMLparseOptions.md",
+        "docs/v4, v5/5.Entities.md",
+        "lib/fxp.d.cts",
+        "package-lock.json",
+        "package.json",
+        "spec/entities_security_spec.js",
+        "spec/entities_spec.js",
+        "spec/html_spec.js",
+        "src/fxp.d.ts",
+        "src/xmlparser/DocTypeReader.js",
+        "src/xmlparser/OptionsBuilder.js",
+        "src/xmlparser/OrderedObjParser.js",
+        "src/xmlparser/XMLParser.js",
+        "yarn.lock"
+      ]
+    },
+    "probeCount": 4
+  }
+]

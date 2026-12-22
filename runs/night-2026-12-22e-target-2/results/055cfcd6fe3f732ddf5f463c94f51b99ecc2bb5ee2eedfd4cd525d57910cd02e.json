@@ -1,0 +1,1 @@
+{"npmName":"@abaplint/core","commit":"30cfb4369b270a30f291258764c9301a90f52f9c","baseline":[],"candidate":[],"verdict":"not-a-dependent","weeklyDownloads":101296,"error":"inject-baseline-1: fail\nNo installed copies of fast-xml-parser in the dependent"}

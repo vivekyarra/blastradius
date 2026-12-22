@@ -162,7 +162,9 @@
       "npmName": "generator-jhipster",
       "repoUrl": "https://github.com/jhipster/generator-jhipster",
       "nodeMajor": 24,
-      "testCommand": "npx exnode --forbid-only generators/java-simple-application/generators/maven/support/dependabot-maven.spec.ts generators/java-simple-application/generators/maven/support/pom-file-sort.spec.ts"
+      "testCommand": "npx exnode --forbid-only generators/java-simple-application/generators/maven/support/dependabot-maven.spec.ts generators/java-simple-application/generators/maven/support/pom-file-sort.spec.ts",
+      "memoryGb": 8,
+      "buildTimeoutSeconds": 1800
     },
     {
       "npmName": "@statelyai/graph",
@@ -192,7 +194,8 @@
     },
     {
       "npmName": "ringcentral-web-phone",
-      "repoUrl": "https://github.com/ringcentral/ringcentral-web-phone"
+      "repoUrl": "https://github.com/ringcentral/ringcentral-web-phone",
+      "testCommand": "pnpm exec playwright install chromium && pnpm run build --if-present && pnpm test"
     },
     {
       "npmName": "@salesforce/metadata-enrichment",
@@ -324,7 +327,10 @@
         "@dicebear/converter": "2d47c96cca8ce5776c6661d943fbd75e66bca1f4",
         "@faustwp/core": "d8b9d2efa712048c44118f6b471f488624ad76c7",
         "@jellybrick/dbus-next": "458df7a99328e4029b8abbd334abe237d940c5f2",
-        "@juspay/neurolink": "49f56cdad236f60585b2edbbb29ea774c10342f0",
+        "@juspay/neurolink": {
+          "ref": "49f56cdad236f60585b2edbbb29ea774c10342f0",
+          "testCommand": "pnpm run build"
+        },
         "@langchain/community": "13c79ee21d8f580768e6bec066f8bcae58c6eac9",
         "@lwc/eslint-plugin-lwc": "b6e85754cceaf0d2c77ca9338130a9c3068e3391",
         "@metamask/snaps-utils": "c2d6c7d64f792bee26f88b601f6e5573035625ee",
@@ -395,7 +401,10 @@
         "@dicebear/converter": "2d47c96cca8ce5776c6661d943fbd75e66bca1f4",
         "@faustwp/core": "d8b9d2efa712048c44118f6b471f488624ad76c7",
         "@jellybrick/dbus-next": "458df7a99328e4029b8abbd334abe237d940c5f2",
-        "@juspay/neurolink": "49f56cdad236f60585b2edbbb29ea774c10342f0",
+        "@juspay/neurolink": {
+          "ref": "49f56cdad236f60585b2edbbb29ea774c10342f0",
+          "testCommand": "pnpm run build"
+        },
         "@langchain/community": "13c79ee21d8f580768e6bec066f8bcae58c6eac9",
         "@lwc/eslint-plugin-lwc": "b6e85754cceaf0d2c77ca9338130a9c3068e3391",
         "@metamask/snaps-utils": "c2d6c7d64f792bee26f88b601f6e5573035625ee",

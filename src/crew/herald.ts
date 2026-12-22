@@ -1,13 +1,14 @@
-import { readdir } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import type { Config } from '../config.js';
 import { DEFAULT_LIBRARY_PROJECT } from '../config.js';
-import type { DependentResult, Verdict } from '../runner/dependent.js';
+import { workName, type DependentResult, type Verdict } from '../runner/dependent.js';
 import { isMissingFile, readJson, writeTextAtomic } from '../state/atomic.js';
 import { readRunLog, type LogEntry } from '../state/run-log.js';
 import { plainText } from '../text.js';
 import { redact } from './agents.js';
 import { artifact, checkpoint, matrixResults } from './artifacts.js';
 import type { BisectedCluster } from './bisect.js';
+import { noNewFailures, type Unchanged } from './compare.js';
 import { lastPublished, type FixAttempt, type FixedCluster, type TirionResult } from './fixer.js';
 import type { PullRequest } from './gatekeeper.js';
 import type { JudgedCluster } from './judge.js';
@@ -57,7 +58,16 @@ async function facts(run: ReportRun) {
   for (const [cluster, rounds] of attempts) {
     for (const round of rounds) usage.set(`${cluster}-attempt${round.number}.json`, round.tirion);
   }
+  const tested = results.flatMap(({ value }) => value ? [value] : []);
+  const unchanged = new Map<string, Unchanged>();
+  for (const { npmName, verdict, baseline } of tested) {
+    if (verdict !== 'baseline-broken') continue;
+    const read = (step: string) => readFile(artifact(run, 'jobs', workName(npmName), `${step}.log`), 'utf8').catch(() => '');
+    const found = noNewFailures(await Promise.all(baseline.map((_, index) => read(`baseline-${index + 1}`))), await read('candidate-1'));
+    if (found) unchanged.set(npmName, found);
+  }
   return {
+    unchanged,
     results: results.flatMap(({ value }) => value ? [value] : []).sort((a, b) => a.npmName.localeCompare(b.npmName)),
     judge: judge ?? judgeFiles.flatMap(({ value }) => value ? [value] : []),
     bisect: bisect ?? bisectFiles.flatMap(({ name, value }) => value ? [{ ...value, cluster: name.slice(0, -5), probeCount: value.probes.length }] : []),
@@ -69,9 +79,9 @@ async function facts(run: ReportRun) {
 }
 type Facts = Awaited<ReturnType<typeof facts>>;
 
-function headline(candidate: string, { results, log }: Facts) {
+function headline(candidate: string, { results, log, unchanged }: Facts) {
   const tested = results.filter(({ baseline, candidate }) => baseline.length > 0 && candidate.length > 0);
-  const comparable = tested.filter(({ verdict }) => verdict === 'compatible' || verdict === 'newly-broken');
+  const comparable = tested.filter(({ verdict, npmName }) => verdict === 'compatible' || verdict === 'newly-broken' || unchanged.has(npmName));
   const broken = comparable.filter(({ verdict }) => verdict === 'newly-broken');
   if (broken.length > 0) {
     const known = broken.every(({ weeklyDownloads }) => weeklyDownloads !== undefined);
@@ -88,11 +98,12 @@ function headline(candidate: string, { results, log }: Facts) {
 
 function breakLines({ config }: ReportRun, { judge, bisect, results }: Facts): Line[] {
   const rows: Line[] = [];
+  const nameOf = breakNames(judge);
   for (const cluster of judge) {
     const finding = bisect.find((row) => row.cluster === cluster.cluster);
     const culprit = finding?.culprit;
     const repo = config.target.repoUrl.replace(/(?:\.git)?\/$|\.git$/i, '');
-    rows.push([`${cluster.cluster}: ${cluster.blame}. `, ...(culprit ? ['Culprit ',
+    rows.push([`${nameOf(cluster.cluster)}: ${blameText[cluster.blame]}. `, ...(culprit ? ['Culprit ',
       link(culprit.sha.slice(0, 8), `${repo}/commit/${encodeURIComponent(culprit.sha)}`), ` — ${culprit.subject}.`] :
       [`Culprit not established${finding?.unresolved ? `: ${finding.unresolved}` : '.'}`])]);
     rows.push([cluster.explanation]);
@@ -111,6 +122,19 @@ function breakLines({ config }: ReportRun, { judge, bisect, results }: Facts): L
   return rows;
 }
 
+/** Readers know breaks by number and by project; cluster hashes only matter inside the evidence files. */
+export function breakNames(judge: readonly Pick<JudgedCluster, 'cluster' | 'dependents'>[]): (cluster: string) => string {
+  const names = new Map(judge.map(({ cluster, dependents }, index) => [cluster,
+    `Break ${index + 1} (${dependents.length === 1 ? dependents[0] : `${dependents.length} projects`})`]));
+  return (cluster) => names.get(cluster) ?? cluster;
+}
+
+const blameText: Record<JudgedCluster['blame'], string> = {
+  'library-regression': 'the library broke existing callers',
+  'dependent-relied-on-internal': 'the project relied on library internals',
+  environment: 'an environment problem',
+};
+
 function attemptLine(run: ReportRun, attempt: FixAttempt, previous?: FixAttempt): Line {
   const { number, tirion, pr, gate } = attempt;
   const sonar = new URL('https://sonarcloud.io/summary/new_code');
@@ -127,6 +151,9 @@ function attemptLine(run: ReportRun, attempt: FixAttempt, previous?: FixAttempt)
   }).length;
   const issueChange = comparable ? `${absent} prior issues no longer reported` : 'issues fixed not verifiable from saved analyses';
   const analyzed = gate.gate === 'passed' || gate.gate === 'failed';
+  if (attempt.sha && !pr) {
+    return [`Attempt ${number}: Tirion session ${tirion.session_id ?? 'not recorded'}. Rejected before a pull request, because the patch did not repair every broken project. The failure went back to Tirion.`];
+  }
   return [`Attempt ${number}: Tirion session ${tirion.session_id ?? 'not recorded'} (${tirion.outcome}; ${tirion.exit_classification}). `,
     'SonarQube quality gate: ', pr ? link(gate.gate, sonar.href) : gate.gate,
     ...(analyzed ? [] : [' — gate was not verified']),
@@ -137,10 +164,11 @@ function attemptLine(run: ReportRun, attempt: FixAttempt, previous?: FixAttempt)
 
 function fixLines(run: ReportRun, { judge, attempts, verify }: Facts): Line[] {
   const lines: Line[] = [];
+  const nameOf = breakNames(judge);
   const clusters = new Set([...judge.filter(({ blame }) => blame === 'library-regression').map(({ cluster }) => cluster), ...attempts.keys()]);
   for (const cluster of clusters) {
     const rounds = attempts.get(cluster) ?? [];
-    lines.push([`${cluster}: ${rounds.length} saved fix attempts`]);
+    lines.push([`${nameOf(cluster)}: ${rounds.length} fix ${rounds.length === 1 ? 'attempt' : 'attempts'}`]);
     for (const [index, attempt] of rounds.entries()) lines.push(attemptLine(run, attempt, rounds[index - 1]));
     const proof = verify.find((row) => row.cluster === cluster);
     if (proof && proof.tests.length > 0) {
@@ -156,8 +184,9 @@ function fixLines(run: ReportRun, { judge, attempts, verify }: Facts): Line[] {
   return lines;
 }
 
-function problems({ log, results, bisect, verify }: Facts): Line[] {
+function problems({ log, results, bisect, verify, judge, unchanged }: Facts): Line[] {
   const lines: Line[] = [];
+  const nameOf = breakNames(judge);
   const restarts = log.filter(({ event }) => event === 'run.resumed');
   lines.push([`Restarts: ${restarts.length} recorded.`]);
   for (const row of log) {
@@ -172,11 +201,12 @@ function problems({ log, results, bisect, verify }: Facts): Line[] {
   }
   for (const { verdict, npmName, error } of results) {
     if (verdict === 'infra-error') lines.push([`${npmName}: infrastructure error${error ? ` — ${error.split(/\r?\n/, 1)[0]}` : ''}`]);
+    if (unchanged.has(npmName)) continue;
     const reason = exclusionReasons[verdict];
     if (reason) lines.push([`${npmName}: ${verdict} — ${reason}; excluded from the break comparison.`]);
   }
-  for (const row of bisect) if (row.unresolved) lines.push([`${row.cluster}: bisect unresolved — ${row.unresolved}`]);
-  for (const row of verify) for (const reason of row.reasons) lines.push([`${row.cluster}: ${reason}`]);
+  for (const row of bisect) if (row.unresolved) lines.push([`${nameOf(row.cluster)}: bisect unresolved — ${row.unresolved}`]);
+  for (const row of verify) for (const reason of row.reasons) lines.push([`${nameOf(row.cluster)}: ${reason}`]);
   return lines;
 }
 
@@ -192,8 +222,10 @@ const exclusionReasons: Partial<Record<Verdict, string>> = {
 const verdictOrder: Verdict[] = ['newly-broken', 'compatible', 'baseline-broken', 'flaky', 'timeout', 'install-failed',
   'not-a-dependent', 'unavailable', 'infra-error'];
 
-export function verdictSummary(results: readonly { verdict: Verdict }[]): string {
-  const counts = verdictOrder.map((verdict) => [verdict, results.filter((row) => row.verdict === verdict).length] as const)
+export function verdictSummary(results: readonly { verdict: Verdict; npmName?: string }[], unchanged: ReadonlyMap<string, Unchanged> = new Map()): string {
+  const labels = results.map(({ verdict, npmName }) => npmName !== undefined && unchanged.has(npmName) ? 'no new failures' as const : verdict);
+  const counts = (['newly-broken', 'compatible', 'no new failures', ...verdictOrder.slice(2)] as const)
+    .map((label) => [label, labels.filter((entry) => entry === label).length] as const)
     .filter(([, count]) => count > 0);
   return `Verdicts (${results.length} dependents): ${counts.length ? counts.map(([verdict, count]) => `${count} ${verdict}`).join(', ') : 'none recorded'}.`;
 }
@@ -205,7 +237,7 @@ function asTotal(usage: TirionResult['usage'], fields: string[]): number | undef
   }
 }
 
-function stats({ log, results, bisect, retests, usage, libraryTests }: Facts): Line[] {
+function stats({ log, results, bisect, retests, usage, libraryTests, unchanged }: Facts): Line[] {
   const start = log.find(({ event }) => event === 'run.started')?.ts;
   const end = log.filter(({ event }) => event === 'run.finished').at(-1)?.ts;
   const asOf = end ?? log.at(-1)?.ts;
@@ -222,7 +254,9 @@ function stats({ log, results, bisect, retests, usage, libraryTests }: Facts): L
   const retestExecutions = log.filter(({ event }) => event === 'retest.executed').length;
   return [[`Start: ${start ?? 'unknown'}; end: ${end ?? (asOf ? `${asOf} (evidence cutoff; completion not recorded)` : 'unknown')}; wall-clock: ${elapsed === undefined ? 'unknown' : `${format(Math.round(elapsed / 1000))}s${end ? '' : ' so far'}`}.`],
     [`Dependents tested on both refs (recorded results): ${results.filter(({ baseline, candidate }) => baseline.length && candidate.length).length}.`],
-    [verdictSummary(results)],
+    [verdictSummary(results, unchanged)],
+    ...(unchanged.size ? [[`No new failures: some tests of these projects already failed on the baseline, and the candidate added none. ${[...unchanged]
+      .map(([name, { passed, known }]) => `${name} (${format(passed)} pass, ${format(known)} known ${known === 1 ? 'failure' : 'failures'})`).join('; ')}.`]] : []),
     [`Test runs recorded: ${Math.max(matrixRuns, savedRuns)} matrix, ${retestExecutions} downstream retest executions logged. Bisect probes: ${probes}; re-proof checks: ${retests}; fix test steps: ${libraryTests}.`],
     [`Tirion runs with saved receipts: ${usage.length}; tokens: ${tally((row) => asTotal(row, ['total_tokens']) ?? asTotal(row, ['input_tokens', 'output_tokens']))}.`],
     [`Model calls: ${models} crew requests logged; Tirion: ${tally((row) => asTotal(row, ['model_requests']) ?? asTotal(row, ['requests']))}.`]];
@@ -230,8 +264,10 @@ function stats({ log, results, bisect, retests, usage, libraryTests }: Facts): L
 
 function sections(run: ReportRun, data: Facts): Section[] {
   const problemsFound = problems(data);
-  const approvals = data.approvals.map(({ cluster, pr }) => [prLink(pr), ` — ${cluster}; awaiting human approval per approvals.json`]);
-  const notProven = data.verify.filter(({ verdict }) => verdict !== 'fix-proven').map(({ cluster }) => [`${cluster}: fix not proven.`]);
+  const nameOf = breakNames(data.judge);
+  const approvals = data.approvals.map(({ cluster, pr }) => [prLink(pr), ` — ${nameOf(cluster)}; ${
+    data.verify.some((row) => row.cluster === cluster && row.verdict === 'fix-proven') ? 'proven on real projects' : 'not proven yet'}, awaiting human approval per approvals.json`]);
+  const notProven = data.verify.filter(({ verdict }) => verdict !== 'fix-proven').map(({ cluster }) => [`${nameOf(cluster)}: fix not proven.`]);
   const failed = data.log.filter(({ event }) => event === 'phase.failed' || event === 'job.dead-lettered').map((row) => [eventText(row)]);
   for (const { npmName, verdict } of data.results) if (verdict === 'infra-error') failed.push([`${npmName}: infrastructure error.`]);
   return [

@@ -23,10 +23,11 @@ async function temp(t: TestContext) {
 const sandboxEnv = ['CI=true', 'COREPACK_ENABLE_DOWNLOAD_PROMPT=0', 'COREPACK_ENABLE_STRICT=0', 'npm_config_fetch_retries=5',
   'npm_config_fetch_retry_mintimeout=20000', 'npm_config_fetch_retry_maxtimeout=120000', 'npm_config_update_notifier=false',
   'npm_config_fund=false', 'npm_config_audit=false',
+  'pnpm_config_dangerously_allow_all_builds=true', 'npm_config_dangerously_allow_all_builds=true',
   'TURBO_FORCE=true', 'WIREIT_CACHE=none', 'NX_SKIP_NX_CACHE=true', 'NX_DAEMON=false'].flatMap((pair) => ['--env', pair]);
 const shims = 'if command -v corepack >/dev/null; then mkdir -p /tmp/br-bin && corepack enable --install-directory /tmp/br-bin >/dev/null 2>&1 || true; fi; export PATH="/tmp/br-bin:$PATH"';
 const cacheEnv = ['npm_config_cache=/cache/npm', 'npm_config_store_dir=/cache/pnpm', 'pnpm_config_store_dir=/cache/pnpm', 'YARN_CACHE_FOLDER=/cache/yarn',
-  'YARN_GLOBAL_FOLDER=/cache/yarn-berry', 'BUN_INSTALL_CACHE_DIR=/cache/bun', 'COREPACK_HOME=/cache/corepack'].flatMap((pair) => ['--env', pair]);
+  'YARN_GLOBAL_FOLDER=/cache/yarn-berry', 'BUN_INSTALL_CACHE_DIR=/cache/bun', 'PLAYWRIGHT_BROWSERS_PATH=/cache/playwright', 'COREPACK_HOME=/cache/corepack'].flatMap((pair) => ['--env', pair]);
 const pass: SandboxResult = { status: 'pass', exitCode: 0, durationMs: 5, logTail: ['fixture test'] };
 
 test('verdict classification excludes broken baselines and checks every rerun', () => {

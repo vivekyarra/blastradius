@@ -1,0 +1,18 @@
+[
+  {
+    "pr": {
+      "number": 7,
+      "url": "https://github.com/vivekyarra/fast-xml-parser/pull/7"
+    },
+    "cluster": "f8c0c4a597a9b5f0",
+    "status": "awaiting-human"
+  },
+  {
+    "pr": {
+      "number": 8,
+      "url": "https://github.com/vivekyarra/fast-xml-parser/pull/8"
+    },
+    "cluster": "ffb024abe11b4a5c",
+    "status": "awaiting-human"
+  }
+]

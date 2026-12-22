@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { emptyGate } from '../src/crew/gatekeeper.js';
-import { generateReport, verdictSummary } from '../src/crew/herald.js';
+import { breakNames, generateReport, verdictSummary } from '../src/crew/herald.js';
 import { plainText } from '../src/text.js';
 import { writeJsonAtomic } from '../src/state/atomic.js';
 import { fixtureConfig } from './fixtures/crew.js';
@@ -113,4 +113,9 @@ test('Herald counts every verdict separately so exclusions never hide inside inf
 test('Herald strips terminal colours so failing test lines read cleanly', () => {
   assert.equal(plainText('\u001b[31m\u001b[1m×\u001b[22m parses XML\u001b[39m 5\u001b[2mms\u001b[22m'), '× parses XML 5ms');
   assert.equal(plainText('values[31m] stay'), 'values[31m] stay');
+});
+
+test('Herald names breaks by number and project instead of cluster hashes', () => {
+  const nameOf = breakNames([{ cluster: 'f8c0', dependents: ['a', 'b'] }, { cluster: 'ffb0', dependents: ['@aws-sdk/xml-builder'] }]);
+  assert.deepEqual(['f8c0', 'ffb0', 'other'].map(nameOf), ['Break 1 (2 projects)', 'Break 2 (@aws-sdk/xml-builder)', 'other']);
 });
