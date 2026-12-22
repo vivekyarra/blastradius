@@ -115,7 +115,7 @@ function runLabel(runId: string): string {
 export async function pruneRunVolumes(runId: string, execute = dockerCommand): Promise<void> {
   // Docker only prunes anonymous volumes by default; these workspaces are named.
   const code = await execute(['volume', 'prune', '--all', '--force', '--filter', `label=${runLabel(runId)}`],
-    'inherit', AbortSignal.timeout(60_000));
+    'inherit', AbortSignal.timeout(15 * 60_000));
   if (code !== 0) throw new Error(`Docker volume prune failed (exit ${code})`);
 }
 

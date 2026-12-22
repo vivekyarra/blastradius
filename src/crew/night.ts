@@ -63,9 +63,9 @@ export async function runNight({ config, runId = `night-${randomUUID()}`, hours,
     if (!finished(readRunLog(runsDir, id))) return;
     const log = new RunLog(runsDir, id);
     try {
-      await prune(id);
-      // Checkouts of the dependents' sources are just as large and equally finished with; results and logs live in runsDir.
+      // Checkouts first: they are as large as the volumes, and a slow Docker must not leave them behind. Results live in runsDir.
       await rm(runPath(config.paths.stateDir, id, 'work'), { recursive: true, force: true, maxRetries: 5, retryDelay: 1_000 });
+      await prune(id);
       log.append({ agent: 'crew', phase: 'report', event: 'volumes.pruned' });
     } catch (error) {
       log.append({ agent: 'crew', phase: 'report', event: 'volumes.kept', detail: redact(error instanceof Error ? error.message : 'prune failed') });
