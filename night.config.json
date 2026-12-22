@@ -122,7 +122,7 @@
     {
       "npmName": "@ui5/linter",
       "repoUrl": "https://github.com/UI5/linter",
-      "testTimeoutSeconds": 1800
+      "testCommand": "npm run build && npx ava --timeout=8m test/lib/autofix/autofix.ts test/lib/autofix/autofix.fixtures.ts test/lib/autofix/autofix.projects.ts"
     },
     {
       "npmName": "react-xml-viewer",
@@ -138,7 +138,8 @@
     },
     {
       "npmName": "@ui5/mcp-server",
-      "repoUrl": "https://github.com/UI5/mcp-server"
+      "repoUrl": "https://github.com/UI5/mcp-server",
+      "testCommand": "npm run build && npx ava --timeout=5m test/lib/tools/create_ui5_app/ODataMetadata.ts"
     },
     {
       "npmName": "@mobilenext/mobile-mcp",

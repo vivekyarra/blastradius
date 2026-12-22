@@ -57,7 +57,7 @@ export type DependentResult = {
   baseline: SandboxResult[];
   candidate: SandboxResult[];
   verdict: Verdict;
-  /** Only the build decides for this dependent, because its tests already fail on the baseline. */
+  /** Only the build decides for this dependent, because its tests also fail on the baseline, at least sometimes. */
   buildOnly?: true;
   error?: string;
   weeklyDownloads?: number;
@@ -273,7 +273,7 @@ export async function runDependent(options: WorkspaceOptions & {
       if (result.baseline.at(-1)?.status === 'fail' && result.candidate.every(({ status }) => status === 'fail')) await trial('baseline', false);
     }
     const buildDecides = buildBreak(result.baseline, result.candidate);
-    if (buildDecides && result.baseline.every(({ status }) => status === 'fail')) result.buildOnly = true;
+    if (buildDecides && result.baseline.some(({ status }) => status === 'fail')) result.buildOnly = true;
     result.verdict = buildDecides ? 'newly-broken'
       : classifyVerdict(result.baseline.map(({ status }) => status), result.candidate.map(({ status }) => status));
     if (retainInstall && ['newly-broken', 'compatible'].includes(result.verdict)) {

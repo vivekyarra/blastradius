@@ -636,12 +636,13 @@ test('a candidate that stops building is a break even when the baseline tests al
   const dependent = { npmName: 'fixture', repoUrl: 'https://github.com/fixture/repo' };
   const runGit = async (workspace: string, ...args: string[]) => { if (args[0] === 'checkout') await mkdir(workspace, { recursive: true }); return 'commit'; };
   const fail = (exitCode: number): SandboxResult => ({ ...pass, status: 'fail', exitCode });
-  for (const [candidateExit, expected] of [[BUILD_FAILED_EXIT, 'newly-broken'], [1, 'baseline-broken']] as const) {
-    const runId = `build-${candidateExit}`;
+  for (const [candidateExit, expected, mixed] of [[BUILD_FAILED_EXIT, 'newly-broken', false], [BUILD_FAILED_EXIT, 'newly-broken', true],
+    [1, 'baseline-broken', false]] as const) {
+    const runId = `build-${candidateExit}-${mixed}`;
     let retestExit = 1;
     const sandbox = { async run({ logPath }: { logPath: string }) {
       const step = basename(logPath, '.log');
-      return step.startsWith('baseline-') ? fail(1) : step.startsWith('candidate-') ? fail(candidateExit) : step === 'retest' ? fail(retestExit) : pass;
+      return step === 'baseline-2' && mixed ? pass : step.startsWith('baseline-') ? fail(1) : step.startsWith('candidate-') ? fail(candidateExit) : step === 'retest' ? fail(retestExit) : pass;
     }, async removeVolume() { /* fixture */ } };
     const result = await runDependent({ config, runId, log: new RunLog(config.paths.runsDir, runId), dependent, runGit, sandbox,
       tarballs: { baseline: tarball, candidate: tarball }, retainInstall: true });
