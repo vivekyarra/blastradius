@@ -104,7 +104,8 @@
     },
     {
       "npmName": "@asyncapi/modelina",
-      "repoUrl": "https://github.com/asyncapi/modelina"
+      "repoUrl": "https://github.com/asyncapi/modelina",
+      "testCommand": "npm run build && npx jest --maxWorkers=2 --coverage=false test/processors/XsdInputProcessor.spec.ts"
     },
     {
       "npmName": "@salesforce/plugin-agent",
