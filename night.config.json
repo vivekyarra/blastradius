@@ -261,7 +261,8 @@
     },
     {
       "npmName": "@juspay/neurolink",
-      "repoUrl": "https://github.com/juspay/neurolink"
+      "repoUrl": "https://github.com/juspay/neurolink",
+      "testCommand": "pnpm run build && pnpm exec tsx test/continuous-test-suite-web-toolkit.ts"
     },
     {
       "npmName": "ebay-api",
@@ -274,7 +275,8 @@
     {
       "npmName": "@better-upload/server",
       "repoUrl": "https://github.com/Nic13Gamer/better-upload",
-      "nodeMajor": 24
+      "nodeMajor": 24,
+      "testCommand": "cd packages/server && pnpm run build && pnpm run lint && pnpm exec vitest run"
     },
     {
       "npmName": "apigeelint",
