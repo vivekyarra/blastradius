@@ -25,6 +25,8 @@ export class DependentSetupError extends Error {
 /** Exit code the injector uses when the dependent has no installed copy of the target package. */
 export const NOT_A_DEPENDENT_EXIT = 78;
 const transientNetwork = /\b(?:ECONNRESET|ETIMEDOUT|EAI_AGAIN|ECONNREFUSED|ENETUNREACH|EPIPE|socket hang up|network aborted)\b|\b(?:502|503|504) (?:Bad Gateway|Service Unavailable|Gateway Time-?out)\b/i;
+/** The host ran out of something; retrying can succeed and the dependent is not at fault. */
+const machineFault = /Cannot allocate memory|No space left on device|\bENOMEM\b|\bENOSPC\b|Resource temporarily unavailable/i;
 const unreachableRepo = /could not read Username|Repository not found|Authentication failed|terminal prompts disabled|returned error: 40[134]/i;
 const uncheckoutable = /Filename too long|unable to create file|cannot create directory|invalid path|Invalid argument/i;
 
@@ -223,7 +225,8 @@ fi`;
       throw new DependentSetupError('not-a-dependent', detail);
     }
     // A failed install that still shows network trouble after in-script retries is the machine's problem, not the dependent's.
-    if (outcome.status === 'fail' && failure && !transientNetwork.test(outcome.logTail.join('\n'))) {
+    const tail = outcome.logTail.join('\n');
+    if (outcome.status === 'fail' && failure && !transientNetwork.test(tail) && !machineFault.test(tail)) {
       throw new DependentSetupError(failure, detail);
     }
     throw new Error(detail);

@@ -445,6 +445,7 @@ test('dependent setup failures get verdicts that name the dependent, and only ma
     ['peer conflict', okGit, { install: fail(1, ['npm error code ERESOLVE']) }, 'install-failed'],
     ['setup fails', okGit, { setup: fail(2, ['tsc: error']) }, 'install-failed'],
     ['registry reset', okGit, { install: fail(1, ['npm error code ECONNRESET', 'npm error network aborted']) }, 'infra-error'],
+    ['out of memory', okGit, { install: fail(1, ["cp: error reading '/host/./src/util.js': Cannot allocate memory"]) }, 'infra-error'],
     ['slow install', okGit, { install: { status: 'timeout', exitCode: null, durationMs: 1, logTail: [] } }, 'timeout'],
     ['not installed', okGit, { 'inject-baseline-1': fail(78, ['No installed copies of fast-xml-parser in the dependent']) }, 'not-a-dependent'],
     ['inject crash', okGit, { 'inject-baseline-1': fail(1, ['tar: Unexpected EOF']) }, 'infra-error'],
