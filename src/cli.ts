@@ -16,7 +16,7 @@ const help = `Usage: blastradius validate-config [path]
        blastradius preflight [--config path]
        blastradius night [--run-id <id>] [--config path] [--hours N]
        blastradius status <runId> [--config path]
-       blastradius report <runId> [--config path]
+       blastradius report <runId> [--discord] [--config path]
        blastradius timeline <runId> [--config path]
        blastradius cleanup <runId>
        blastradius --help
@@ -52,7 +52,7 @@ async function scout(limit: number): Promise<void> {
 
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
-    options: { help: { type: 'boolean' }, follow: { type: 'boolean' }, limit: { type: 'string' },
+    options: { help: { type: 'boolean' }, follow: { type: 'boolean' }, discord: { type: 'boolean' }, limit: { type: 'string' },
       'run-id': { type: 'string' }, config: { type: 'string' }, hours: { type: 'string' } },
     allowPositionals: true,
   });
@@ -63,7 +63,7 @@ async function main(): Promise<void> {
 
   const [command, path, ...extra] = positionals;
   if (extra.length || (command !== 'log' && values.follow !== undefined) ||
-      (command !== 'scout' && values.limit !== undefined) ||
+      (command !== 'scout' && values.limit !== undefined) || (command !== 'report' && values.discord !== undefined) ||
       (command !== 'night' && (values['run-id'] !== undefined || values.hours !== undefined)) ||
       (values.config !== undefined && !['night', 'preflight', 'status', 'log', 'report', 'timeline'].includes(command ?? ''))) throw new Error(help);
   if (command === 'night' && path === undefined) {
@@ -87,11 +87,21 @@ async function main(): Promise<void> {
   }
   if (command === 'report' && path !== undefined) {
     const { generateReport } = await import('./crew/herald.js');
+    const { postReport, webhookUrl } = await import('./crew/discord.js');
+    const url = values.discord ? webhookUrl(process.env.DISCORD_WEBHOOK_URL) : undefined;
+    if (values.discord && !url) throw new Error('Set DISCORD_WEBHOOK_URL to send the report to Discord');
     const runs = await nightRuns(await loadConfig(values.config), path);
     for (const run of runs) {
       if (run.runId !== path && !readRunLog(run.config.paths.runsDir, run.runId).length) {
         console.log(`${run.runId}: no run evidence yet`);
-      } else console.log((await generateReport(run)).terminal);
+        continue;
+      }
+      const { terminal, digest, htmlPath } = await generateReport(run);
+      console.log(terminal);
+      if (url) {
+        await postReport(digest, htmlPath, url);
+        console.log(`${run.runId}: sent to Discord`);
+      }
     }
     return;
   }

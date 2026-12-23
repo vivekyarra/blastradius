@@ -8,6 +8,7 @@ import { plainText } from '../text.js';
 import { redact } from './agents.js';
 import { artifact, checkpoint, matrixResults } from './artifacts.js';
 import type { BisectedCluster } from './bisect.js';
+import { postReport, webhookUrl, type Digest } from './discord.js';
 import { noNewFailures, type Unchanged } from './compare.js';
 import { brokenRows, comparableResults, tiles, type BrokenRow } from './overview.js';
 import { lastPublished, type FixAttempt, type FixedCluster, type TirionResult } from './fixer.js';
@@ -363,7 +364,9 @@ export async function generateReport(run: ReportRun) {
     return [`${name}:`, ...lines.slice(0, limit).map((line) => `  ${renderLine(line, safeText, (text, url) => `${text}: ${url}`)}`),
       ...(lines.length > limit ? [`  +${lines.length - limit} more in the report`] : [])];
   }), markdownPath, htmlPath].join('\n');
-  return { markdownPath, htmlPath, terminal };
+  const digest: Digest = { runId: run.runId, title, library: target.npmName, baseline: target.baselineRef, candidate: target.candidateRef, numbers, rows,
+    fixes: { proven: data.verify.filter(({ verdict }) => verdict === 'fix-proven').length, total: data.verify.length } };
+  return { markdownPath, htmlPath, terminal, digest };
 }
 
 export const summaryPhase: PhaseHandlers['report'] = async (context) => checkpoint(artifact(context, 'summary.json'), async () => {
@@ -382,6 +385,13 @@ export const summaryPhase: PhaseHandlers['report'] = async (context) => checkpoi
 
 export const heraldPhase: PhaseHandlers['report'] = async (context) => {
   const summary = await summaryPhase(context);
-  await generateReport(context);
+  const { digest, htmlPath } = await generateReport(context);
+  // The report is already saved, so a chat problem must never fail the night.
+  try {
+    const url = webhookUrl(process.env.DISCORD_WEBHOOK_URL);
+    if (url) await postReport(digest, htmlPath, url);
+  } catch (error) {
+    console.warn(error instanceof Error ? error.message : String(error));
+  }
   return summary;
 };
