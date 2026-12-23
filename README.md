@@ -15,7 +15,7 @@ BlastRadius tells a library maintainer which real projects a release will break,
 
 ## See it in two minutes
 
-[Watch the Night Shift demo](https://youtu.be/K_mw1zRY5Zk).
+[Watch the Night Shift demo](https://youtu.be/qulAVqdVn1M).
 
 You need only Node.js 22.18+ and Git. No accounts, no Docker.
 
