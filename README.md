@@ -22,6 +22,7 @@ git clone https://github.com/vivekyarra/blastradius && cd blastradius
 npm ci && npm run build
 node dist/src/cli.js report night-2026-12-22g            # the morning reports, rebuilt from saved evidence
 node dist/src/cli.js log night-2026-12-22g-target-1      # every step of the night, with times
+node dist/src/cli.js timeline night-2026-12-22g          # how long the run really worked, read from its logs
 npm test                                                 # includes a hard kill and resume
 ```
 
@@ -61,7 +62,7 @@ Of 52 projects that used the library, 48 gave a clear answer: 5 broken, 34 compa
 
 ## Six hours, unattended
 
-One command, one run: **23:25:29 on 22 December to 05:31:48 on 23 December 2026 (IST). 6 h 6 min in a row, with 0 restarts and 0 lost connections.** The longest gap between two log entries is 4.2 minutes.
+One command, one run: **23:25:29 on 22 December to 05:31:48 on 23 December 2026 (IST). 6 h 6 min in a row, with 0 restarts and 0 lost connections.** The longest gap between two log entries is 4.2 minutes. Check it yourself with `blastradius timeline night-2026-12-22g`.
 
 | Comparison | Projects as of | Result | Evidence |
 | --- | --- | --- | --- |

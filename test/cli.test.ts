@@ -94,6 +94,7 @@ test('prints and follows the configured run log', { timeout: 10_000 }, async (t)
   assert.equal(stderr, '');
   assert.match(stdout, /^\d{2}:\d{2}:\d{2}  crew  run  run.started\r?\n$/);
   assert.equal(runFrom(dir, 'log', 'missing').stdout, '');
+  assert.match(runFrom(dir, 'timeline', 'demo').stdout, /^Total time +0 h 0 min$/m);
   assert.match(runFrom(dir, 'log', '../outside').stderr, /Invalid run ID/);
 
   const child = spawn(process.execPath, [cli, 'log', 'demo', '--follow'], { cwd: dir, stdio: ['ignore', 'pipe', 'inherit'] });

@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 import { DEFAULT_CONFIG_PATH, loadConfig } from './config.js';
 import { nightRuns } from './crew/night-runs.js';
 import { scoutDependents, writeScoutConfig } from './crew/scout.js';
+import { renderTimeline } from './crew/timeline.js';
 import { libraryPacker } from './library/packer.js';
 import { dockerSandbox, pruneRunVolumes } from './runner/docker.js';
 import { RunLog, readRunLog, renderLogText } from './state/run-log.js';
@@ -16,6 +17,7 @@ const help = `Usage: blastradius validate-config [path]
        blastradius night [--run-id <id>] [--config path] [--hours N]
        blastradius status <runId> [--config path]
        blastradius report <runId> [--config path]
+       blastradius timeline <runId> [--config path]
        blastradius cleanup <runId>
        blastradius --help
 
@@ -63,7 +65,7 @@ async function main(): Promise<void> {
   if (extra.length || (command !== 'log' && values.follow !== undefined) ||
       (command !== 'scout' && values.limit !== undefined) ||
       (command !== 'night' && (values['run-id'] !== undefined || values.hours !== undefined)) ||
-      (values.config !== undefined && !['night', 'preflight', 'status', 'log', 'report'].includes(command ?? ''))) throw new Error(help);
+      (values.config !== undefined && !['night', 'preflight', 'status', 'log', 'report', 'timeline'].includes(command ?? ''))) throw new Error(help);
   if (command === 'night' && path === undefined) {
     const { runNight } = await import('./crew/night.js');
     const hours = values.hours === undefined ? undefined : Number(values.hours);
@@ -101,6 +103,11 @@ async function main(): Promise<void> {
   }
   if (command === 'log' && path !== undefined) {
     await printLog(path, values.follow ?? false, values.config);
+    return;
+  }
+  if (command === 'timeline' && path !== undefined) {
+    const runs = await nightRuns(await loadConfig(values.config), path);
+    console.log(renderTimeline(runs.flatMap((run) => readRunLog(run.config.paths.runsDir, run.runId))));
     return;
   }
   if (command === 'cleanup' && path !== undefined) {
