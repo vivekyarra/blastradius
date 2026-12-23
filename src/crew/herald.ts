@@ -385,11 +385,11 @@ export const summaryPhase: PhaseHandlers['report'] = async (context) => checkpoi
 
 export const heraldPhase: PhaseHandlers['report'] = async (context) => {
   const summary = await summaryPhase(context);
-  const { digest, htmlPath } = await generateReport(context);
+  const { digest } = await generateReport(context);
   // The report is already saved, so a chat problem must never fail the night.
   try {
     const url = webhookUrl(process.env.DISCORD_WEBHOOK_URL);
-    if (url) await postReport(digest, htmlPath, url);
+    if (url) await postReport(digest, url);
   } catch (error) {
     console.warn(error instanceof Error ? error.message : String(error));
   }

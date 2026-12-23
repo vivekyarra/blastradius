@@ -96,10 +96,10 @@ async function main(): Promise<void> {
         console.log(`${run.runId}: no run evidence yet`);
         continue;
       }
-      const { terminal, digest, htmlPath } = await generateReport(run);
+      const { terminal, digest } = await generateReport(run);
       console.log(terminal);
       if (url) {
-        await postReport(digest, htmlPath, url);
+        await postReport(digest, url);
         console.log(`${run.runId}: sent to Discord`);
       }
     }
