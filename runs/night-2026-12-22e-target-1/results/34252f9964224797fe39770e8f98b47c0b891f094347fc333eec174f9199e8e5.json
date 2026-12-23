@@ -1,1 +1,0 @@
-{"npmName":"@cyanheads/mcp-ts-core","commit":"c518fbb29842503e4c5d889d01af7c35c6a0b67d","baseline":[],"candidate":[],"verdict":"not-a-dependent","error":"inject-baseline-1: fail\nNo installed copies of fast-xml-parser in the dependent"}

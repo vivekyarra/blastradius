@@ -1,1 +1,0 @@
-{"npmName":"geostyler-qgis-parser","commit":"4ed13cae75c18877fd193c27298efbd9efc6a076","baseline":[],"candidate":[],"verdict":"not-a-dependent","error":"inject-baseline-1: fail\nNo installed copies of fast-xml-parser in the dependent"}

@@ -1,1 +1,0 @@
-{"npmName":"@salesforce/metadata-enrichment","commit":"50314a27345c81501297b9290f983f05dddf2887","baseline":[],"candidate":[],"verdict":"not-a-dependent","weeklyDownloads":16786,"error":"inject-baseline-1: fail\nNo installed copies of fast-xml-parser in the dependent"}
