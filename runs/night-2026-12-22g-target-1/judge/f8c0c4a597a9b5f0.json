@@ -1,0 +1,36 @@
+{
+  "cluster": "f8c0c4a597a9b5f0",
+  "blame": "library-regression",
+  "confidence": 0.99,
+  "explanation": "The candidate fails because fast-xml-parser ships an invalid TypeScript declaration containing `devlare class XMLBuilder`, while the baseline compiles successfully. The error is in the library's published `lib/fxp.d.cts` and is independent of dependent application code or runtime environment.",
+  "reproSnippet": "",
+  "signature": "error ts1435: unknown keyword or identifier. did you mean 'declare'? | (no app frame)",
+  "dependents": [
+    "@salesforce/agents",
+    "@salesforce/packaging",
+    "@salesforce/source-deploy-retrieve",
+    "@salesforce/source-tracking"
+  ],
+  "fastest": "@salesforce/source-tracking",
+  "failingTail": [
+    "yarn run v1.22.22",
+    "$ wireit",
+    "Analyzing",
+    "  0% [0 / 2] [2 running] compile",
+    " 50% [1 / 2] [1 running] compile",
+    "",
+    "❌ [compile] exited with exit code 2. Output:",
+    "",
+    "node_modules/fast-xml-parser/lib/fxp.d.cts:732:1 - error TS1435: Unknown keyword or identifier. Did you mean 'declare'?",
+    "",
+    "732 devlare class XMLBuilder {",
+    "    ~~~~~~~",
+    "",
+    "",
+    "Found 1 error in node_modules/fast-xml-parser/lib/fxp.d.cts:732",
+    "",
+    "❌ 1 script failed.",
+    "error Command failed with exit code 1.",
+    "info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command."
+  ]
+}

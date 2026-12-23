@@ -1,0 +1,17 @@
+{
+  "matrix": {
+    "queued": 0,
+    "leased": 0,
+    "done": 59,
+    "failed": 0,
+    "dead": 0
+  },
+  "verdicts": {
+    "compatible": 1,
+    "infra-error": 56,
+    "not-a-dependent": 2
+  },
+  "clusters": 0,
+  "proven": 0,
+  "unproven": 0
+}

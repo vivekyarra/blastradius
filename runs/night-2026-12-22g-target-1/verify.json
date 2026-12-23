@@ -1,0 +1,391 @@
+[
+  {
+    "cluster": "f8c0c4a597a9b5f0",
+    "sha": "a8c9b1d4b3d34ab8fda4f7457194ecdd587994c8",
+    "pr": {
+      "number": 9,
+      "url": "https://github.com/vivekyarra/fast-xml-parser/pull/9"
+    },
+    "tests": [
+      {
+        "dependent": "@salesforce/agents",
+        "was": "newly-broken",
+        "status": "pass"
+      },
+      {
+        "dependent": "@salesforce/packaging",
+        "was": "newly-broken",
+        "status": "pass"
+      },
+      {
+        "dependent": "@salesforce/source-deploy-retrieve",
+        "was": "newly-broken",
+        "status": "pass"
+      },
+      {
+        "dependent": "@salesforce/source-tracking",
+        "was": "newly-broken",
+        "status": "pass"
+      },
+      {
+        "dependent": "@allurereport/reader",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@asyncapi/modelina",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@better-upload/server",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@dicebear/converter",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@faustwp/core",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@juspay/neurolink",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@langchain/community",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@lwc/eslint-plugin-lwc",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@metamask/snaps-utils",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@mobilenext/mobile-mcp",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@salesforce/metadata-enrichment",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@salesforce/plugin-agent",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@salesforce/plugin-sobject",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@statelyai/graph",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@techspokes/typescript-wsdl-client",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@ui5/linter",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@ui5/mcp-server",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "apigeelint",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "commit-and-tag-version",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "filestack-js",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "geostyler-sld-parser",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "lambda-live-debugger",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "lib-fints",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "mailauth",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "markdown-docx",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "mdb-reader",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "merge-cobertura",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "minio",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "openapi-sampler",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "promptfoo",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "specmatic",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "svglint",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "test-results-parser",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "webdav",
+        "was": "compatible",
+        "status": "pass"
+      }
+    ],
+    "verdict": "fix-proven",
+    "reasons": []
+  },
+  {
+    "cluster": "ffb024abe11b4a5c",
+    "sha": "613f3f5fe36be52433dd01204c8b8ee3e6a7eeee",
+    "pr": {
+      "number": 10,
+      "url": "https://github.com/vivekyarra/fast-xml-parser/pull/10"
+    },
+    "tests": [
+      {
+        "dependent": "@aws-sdk/xml-builder",
+        "was": "newly-broken",
+        "status": "pass"
+      },
+      {
+        "dependent": "@allurereport/reader",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@asyncapi/modelina",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@better-upload/server",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@dicebear/converter",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@faustwp/core",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@juspay/neurolink",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@langchain/community",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@lwc/eslint-plugin-lwc",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@metamask/snaps-utils",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@mobilenext/mobile-mcp",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@salesforce/metadata-enrichment",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@salesforce/plugin-agent",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@salesforce/plugin-sobject",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@statelyai/graph",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@techspokes/typescript-wsdl-client",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@ui5/linter",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "@ui5/mcp-server",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "apigeelint",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "commit-and-tag-version",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "filestack-js",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "geostyler-sld-parser",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "lambda-live-debugger",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "lib-fints",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "mailauth",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "markdown-docx",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "mdb-reader",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "merge-cobertura",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "minio",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "openapi-sampler",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "promptfoo",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "specmatic",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "svglint",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "test-results-parser",
+        "was": "compatible",
+        "status": "pass"
+      },
+      {
+        "dependent": "webdav",
+        "was": "compatible",
+        "status": "pass"
+      }
+    ],
+    "verdict": "fix-proven",
+    "reasons": []
+  }
+]

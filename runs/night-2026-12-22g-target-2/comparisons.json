@@ -1,0 +1,41 @@
+{
+  "@testomatio/reporter": {
+    "passed": 397,
+    "known": 7
+  },
+  "react-xml-viewer": {
+    "passed": 8,
+    "known": 1
+  },
+  "@rowanmanning/feed-parser": {
+    "passed": 1411,
+    "known": 2
+  },
+  "sitemapper": {
+    "passed": 69,
+    "known": 2
+  },
+  "amazon-sp-api": null,
+  "igir": {
+    "passed": 382,
+    "known": 2
+  },
+  "@vivliostyle/cli": {
+    "passed": 160,
+    "known": 10
+  },
+  "ebay-api": null,
+  "@camunda8/sdk": {
+    "passed": 137,
+    "known": 1
+  },
+  "ringcentral-web-phone": null,
+  "just-bash": {
+    "passed": 217,
+    "known": 1
+  },
+  "snowflake-sdk": {
+    "passed": 1016,
+    "known": 15
+  }
+}

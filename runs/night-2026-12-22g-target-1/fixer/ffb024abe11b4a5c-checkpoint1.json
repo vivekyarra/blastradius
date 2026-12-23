@@ -1,0 +1,60 @@
+{
+  "number": 1,
+  "tirion": {
+    "session_id": "sess_b2eed834b0e3a68e",
+    "outcome": "completed",
+    "exit_classification": "success",
+    "usage": {
+      "turn.input_tokens": 630219,
+      "turn.output_tokens": 3747,
+      "turn.cached_input_tokens": 576140,
+      "session.input_tokens": 636546,
+      "session.output_tokens": 3866,
+      "session.cached_input_tokens": 576140
+    }
+  },
+  "libraryTests": true,
+  "feedback": "",
+  "sha": "613f3f5fe36be52433dd01204c8b8ee3e6a7eeee",
+  "pr": {
+    "number": 10,
+    "url": "https://github.com/vivekyarra/fast-xml-parser/pull/10"
+  },
+  "gate": {
+    "gate": "passed",
+    "conditions": [
+      {
+        "metricKey": "new_reliability_rating",
+        "status": "OK",
+        "actualValue": "1",
+        "errorThreshold": "1"
+      },
+      {
+        "metricKey": "new_security_rating",
+        "status": "OK",
+        "actualValue": "1",
+        "errorThreshold": "1"
+      },
+      {
+        "metricKey": "new_maintainability_rating",
+        "status": "OK",
+        "actualValue": "1",
+        "errorThreshold": "1"
+      },
+      {
+        "metricKey": "new_duplicated_lines_density",
+        "status": "OK",
+        "actualValue": "0.0",
+        "errorThreshold": "3"
+      },
+      {
+        "metricKey": "new_security_hotspots_reviewed",
+        "status": "OK",
+        "actualValue": "100.0",
+        "errorThreshold": "100"
+      }
+    ],
+    "issueCount": 0,
+    "issues": []
+  }
+}

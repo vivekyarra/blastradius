@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>No dependent breaks confirmed for v5.10.0: 52 conclusive comparisons</title><style>html{color-scheme:light dark}
+:root{--bg:#fff;--card:#f4f6f9;--line:#dce1e8;--ink:#1b2028;--soft:#59636f;--link:#064da2;--bad:#b3261e;--good:#146c2e}
+body{background:var(--bg);color:var(--ink);font:1rem/1.6 system-ui,sans-serif;margin:auto;max-width:56rem;padding:2rem 1rem;overflow-wrap:anywhere}
+h1,h2{line-height:1.2;text-wrap:balance}h1{border-left:.4rem solid var(--good);padding-left:1rem}.break h1{border-color:var(--bad)}h2{margin-top:2.2rem}
+.eyebrow{color:var(--soft);margin:0}a{color:var(--link)}ul{padding-left:1.25rem}li{margin:.4rem 0}
+dl{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));margin:1.5rem 0}
+dl div{background:var(--card);border:1px solid var(--line);border-radius:.6rem;display:flex;flex-direction:column-reverse;padding:.8rem 1rem}
+dt{color:var(--soft);font-size:.9rem}dd{font-size:1.5rem;font-weight:700;margin:0}
+.wide{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);padding:.55rem .75rem .55rem 0;text-align:left}th{color:var(--soft);font-weight:600}
+.bad{color:var(--bad);font-weight:600}.good{color:var(--good);font-weight:600}
+@media(prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d2128;--line:#333a45;--ink:#eceff3;--soft:#a5afbd;--link:#a8ccff;--bad:#ff9b93;--good:#7fd99a}}</style>
+<main><p class="eyebrow">Morning report · fast-xml-parser v5.9.3 → v5.10.0</p>
+<h1>No dependent breaks confirmed for v5.10.0: 52 conclusive comparisons</h1>
+<dl><div><dt>projects break</dt><dd>0</dd></div><div><dt>projects compared</dt><dd>52</dd></div><div><dt>run time</dt><dd>1 h 22 min</dd></div><div><dt>restarts</dt><dd>0</dd></div></dl>
+
+<section><h2>Needs you</h2><ul><li>See “What went wrong tonight” for exclusions and failures.</li></ul></section>
+<section><h2>Breaks found</h2><ul><li>None recorded.</li></ul></section>
+<section><h2>Fixes</h2><ul><li>None recorded.</li></ul></section>
+<section><h2>What went wrong tonight</h2><ul><li>Restarts: 0 recorded.</li><li>2026-12-22T22:39:58.325Z dependent.skipped: generator-jhipster — its build needs 8 GB of memory, more than this computer can spare</li><li>2026-12-22T22:40:10.800Z dependent.skipped: @rowsncolumns/toolkit — its repository is private</li><li>@abaplint/core: not-a-dependent — it never installs the target package; excluded from the break comparison.</li><li>@dangahagan/weather-mcp: not-a-dependent — it never installs the target package; excluded from the break comparison.</li><li>@juspay/neurolink: baseline-broken — its tests already fail on the baseline release; excluded from the break comparison.</li><li>@tangle-network/agent-app: install-failed — its own install fails before the library is swapped in; excluded from the break comparison.</li><li>amazon-sp-api: baseline-broken — its tests already fail on the baseline release; excluded from the break comparison.</li><li>geostyler-qgis-parser: not-a-dependent — it never installs the target package; excluded from the break comparison.</li><li>ringcentral-web-phone: baseline-broken — its tests already fail on the baseline release; excluded from the break comparison.</li></ul></section>
+<section><h2>Night stats</h2><ul><li>Start: 2026-12-22T22:39:25.438Z; end: 2026-12-23T00:01:48.438Z; wall-clock: 4,943s.</li><li>Dependents tested on both refs (recorded results): 55.</li><li>Verdicts (59 dependents): 44 compatible, 8 no new failures, 3 baseline-broken, 1 install-failed, 3 not-a-dependent.</li><li>No new failures: some tests of these projects already failed on the baseline, and the candidate added none. @testomatio/reporter (476 pass, 10 known failures); react-xml-viewer (8 pass, 1 known failure); @rowanmanning/feed-parser (1,411 pass, 2 known failures); sitemapper (69 pass, 2 known failures); @vivliostyle/cli (227 pass, 10 known failures); @techspokes/typescript-wsdl-client (536 pass, 1 known failure); @camunda8/sdk (141 pass, 1 known failure); snowflake-sdk (1,069 pass, 10 known failures).</li><li>Test runs recorded: 121 matrix, 0 downstream retest executions logged. Bisect probes: 0; re-proof checks: 0; fix test steps: 0.</li><li>Tirion runs with saved receipts: 0; tokens: 0 recorded.</li><li>Model calls: 0 crew requests logged; Tirion: 0 recorded.</li></ul></section></main></html>

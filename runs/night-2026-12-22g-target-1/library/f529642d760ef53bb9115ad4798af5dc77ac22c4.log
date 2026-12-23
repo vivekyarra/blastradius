@@ -1,0 +1,113 @@
+npm warn deprecated osenv@0.1.5: This package is no longer supported.
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated source-map-url@0.4.1: See https://github.com/lydell/source-map-url#deprecated
+npm warn deprecated urix@0.1.0: Please see https://github.com/lydell/urix#deprecated
+npm warn deprecated @humanwhocodes/config-array@0.11.14: Use @eslint/config-array instead
+npm warn deprecated rimraf@3.0.2: Rimraf versions prior to v4 are no longer supported
+npm warn deprecated resolve-url@0.2.1: https://github.com/lydell/resolve-url#deprecated
+npm warn deprecated glob@7.2.3: Glob versions prior to v9 are no longer supported
+npm warn deprecated source-map-resolve@0.5.3: See https://github.com/lydell/source-map-resolve#deprecated
+npm warn deprecated @humanwhocodes/object-schema@2.0.3: Use @eslint/object-schema instead
+npm warn deprecated cross-spawn-async@2.2.5: cross-spawn no longer requires a build toolchain, use it instead
+
+added 610 packages in 5s
+
+> fast-xml-parser@5.7.0 bundle
+> webpack --config webpack.cjs.config.js
+
+asset ./lib/fxp.cjs 51.5 KiB [compared for emit] [minimized] (name: main)
+orphan modules 186 KiB [orphan] 23 modules
+runtime modules 670 bytes 3 modules
+./src/fxp.js + 19 modules 177 KiB [built] [code generated]
+webpack 5.105.2 compiled successfully in 4630 ms
+
+asset ./lib/fxp.min.js 53 KiB [compared for emit] [minimized] (name: main) 1 related asset
+orphan modules 171 KiB [orphan] 23 modules
+runtime modules 670 bytes 3 modules
+./src/fxp.js + 19 modules 162 KiB [built] [code generated]
+webpack 5.105.2 compiled successfully in 5088 ms
+
+asset ./lib/fxbuilder.min.js 18.6 KiB [compared for emit] [minimized] (name: main) 1 related asset
+orphan modules 56.5 KiB [orphan] 7 modules
+runtime modules 670 bytes 3 modules
+./src/xmlbuilder/json2xml.js + 5 modules 49.5 KiB [built] [code generated]
+webpack 5.105.2 compiled successfully in 4602 ms
+
+asset ./lib/fxparser.min.js 41 KiB [compared for emit] [minimized] (name: main) 1 related asset
+orphan modules 140 KiB [orphan] 18 modules
+runtime modules 670 bytes 3 modules
+./src/xmlparser/XMLParser.js + 14 modules 133 KiB [built] [code generated]
+webpack 5.105.2 compiled successfully in 4847 ms
+
+asset ./lib/fxvalidator.min.js 5.66 KiB [compared for emit] [minimized] (name: main) 1 related asset
+runtime modules 670 bytes 3 modules
+orphan modules 1.38 KiB [orphan] 1 module
+./src/validator.js + 1 modules 12.2 KiB [built] [code generated]
+webpack 5.105.2 compiled successfully in 1963 ms
+npm notice
+npm notice package: fast-xml-parser@5.7.0
+npm notice Tarball Contents
+npm notice 29.3kB CHANGELOG.md
+npm notice 1.1kB LICENSE
+npm notice 9.0kB README.md
+npm notice 19.0kB lib/fxbuilder.min.js
+npm notice 82.2kB lib/fxbuilder.min.js.map
+npm notice 52.7kB lib/fxp.cjs
+npm notice 19.6kB lib/fxp.d.cts
+npm notice 54.2kB lib/fxp.min.js
+npm notice 267.3kB lib/fxp.min.js.map
+npm notice 41.9kB lib/fxparser.min.js
+npm notice 218.4kB lib/fxparser.min.js.map
+npm notice 5.8kB lib/fxvalidator.min.js
+npm notice 27.0kB lib/fxvalidator.min.js.map
+npm notice 2.4kB package.json
+npm notice 2.7kB src/cli/cli.js
+npm notice 577B src/cli/man.js
+npm notice 816B src/cli/read.js
+npm notice 19.2kB src/fxp.d.ts
+npm notice 259B src/fxp.js
+npm notice 586B src/ignoreAttributes.js
+npm notice 1.6kB src/util.js
+npm notice 345B src/v6/CharsSymbol.js
+npm notice 3.6kB src/v6/EntitiesParser.js
+npm notice 3.1kB src/v6/inputSource/BufferSource.js
+npm notice 3.1kB src/v6/inputSource/StringSource.js
+npm notice 1.9kB src/v6/OptionsBuilder.js
+npm notice 1.7kB src/v6/OutputBuilders/BaseOutputBuilder.js
+npm notice 2.9kB src/v6/OutputBuilders/JsArrBuilder.js
+npm notice 3.0kB src/v6/OutputBuilders/JsMinArrBuilder.js
+npm notice 4.0kB src/v6/OutputBuilders/JsObjBuilder.js
+npm notice 2.3kB src/v6/OutputBuilders/ParserOptionsBuilder.js
+npm notice 0B src/v6/Report.js
+npm notice 2.4kB src/v6/TagPath.js
+npm notice 261B src/v6/TagPathMatcher.js
+npm notice 631B src/v6/valueParsers/booleanParser.js
+npm notice 489B src/v6/valueParsers/booleanParserExt.js
+npm notice 1.2kB src/v6/valueParsers/currency.js
+npm notice 3.5kB src/v6/valueParsers/EntitiesParser.js
+npm notice 182B src/v6/valueParsers/join.js
+npm notice 268B src/v6/valueParsers/number.js
+npm notice 134B src/v6/valueParsers/trim.js
+npm notice 8.0kB src/v6/Xml2JsParser.js
+npm notice 3.1kB src/v6/XMLParser.js
+npm notice 6.3kB src/v6/XmlPartReader.js
+npm notice 3.3kB src/v6/XmlSpecialTagsReader.js
+npm notice 14.5kB src/validator.js
+npm notice 228B src/xmlbuilder/json2xml.js
+npm notice 14.4kB src/xmlparser/DocTypeReader.js
+npm notice 5.5kB src/xmlparser/node2json.js
+npm notice 5.4kB src/xmlparser/OptionsBuilder.js
+npm notice 29.1kB src/xmlparser/OrderedObjParser.js
+npm notice 1.3kB src/xmlparser/xmlNode.js
+npm notice 2.7kB src/xmlparser/XMLParser.js
+npm notice Tarball Details
+npm notice name: fast-xml-parser
+npm notice version: 5.7.0
+npm notice filename: fast-xml-parser-5.7.0.tgz
+npm notice package size: 270.5 kB
+npm notice unpacked size: 984.8 kB
+npm notice shasum: 7f325428ad63c98695e27b51fb1ae5c48c5df368
+npm notice integrity: sha512-mzJd9r4OBUrhA[...]S+284lzYahlCQ==
+npm notice total files: 53
+npm notice
+fast-xml-parser-5.7.0.tgz

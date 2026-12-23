@@ -9,9 +9,9 @@
 
 BlastRadius tells a library maintainer which real projects a release will break, *before* it ships, and has a proven fix waiting by morning. It installs the candidate into the projects that depend on it, runs *their* tests, finds the commit to blame, has Tirion, Sonar's coding agent, write a fix, and only opens a pull request once the broken projects pass again.
 
-[![The morning report: shipping v5.7.0 would break 5 of 47 dependents, with both fixes proven](docs/morning-report.png)](runs/night-2026-12-22e-target-1/morning-report.md)
+[![The morning report: shipping v5.7.0 would break 5 of 48 dependents, with both fixes proven](docs/morning-report.png)](runs/night-2026-12-22g-target-1/morning-report.md)
 
-*What the maintainer wakes up to: a real report from the run of 22 December 2026.*
+*What the maintainer wakes up to: a real report from the night of 22 December 2026.*
 
 ## See it in two minutes
 
@@ -20,8 +20,8 @@ You need only Node.js 22.18+ and Git. No accounts, no Docker.
 ```sh
 git clone https://github.com/vivekyarra/blastradius && cd blastradius
 npm ci && npm run build
-node dist/src/cli.js report night-2026-12-22e            # the morning reports, rebuilt from saved evidence
-node dist/src/cli.js log night-2026-12-22e-target-1      # every step of the night, with times
+node dist/src/cli.js report night-2026-12-22g            # the morning reports, rebuilt from saved evidence
+node dist/src/cli.js log night-2026-12-22g-target-1      # every step of the night, with times
 npm test                                                 # includes a hard kill and resume
 ```
 
@@ -42,37 +42,37 @@ BlastRadius was pointed at that release with every dependent checked out **as it
 
 ## What it found
 
-> **Shipping v5.7.0 would break 5 of 47 dependents (157,110,536 weekly downloads)**
+> **Shipping v5.7.0 would break 5 of 48 dependents (155,136,109 weekly downloads)**
 
 | Broken project | On 5.6.0 | On 5.7.0 | With Tirion's fix |
 | --- | --- | --- | --- |
-| `@aws-sdk/xml-builder` | passes | fails 3 of 3 | passes ([#8](https://github.com/vivekyarra/fast-xml-parser/pull/8)) |
-| `@salesforce/agents` | passes | does not build, 3 of 3 | passes ([#7](https://github.com/vivekyarra/fast-xml-parser/pull/7)) |
-| `@salesforce/packaging` | passes | does not build, 3 of 3 | passes ([#7](https://github.com/vivekyarra/fast-xml-parser/pull/7)) |
-| `@salesforce/source-deploy-retrieve` | passes | does not build, 3 of 3 | passes ([#7](https://github.com/vivekyarra/fast-xml-parser/pull/7)) |
-| `@salesforce/source-tracking` | passes | does not build, 3 of 3 | passes ([#7](https://github.com/vivekyarra/fast-xml-parser/pull/7)) |
+| `@aws-sdk/xml-builder` | passes | fails 3 of 3 | passes ([#10](https://github.com/vivekyarra/fast-xml-parser/pull/10)) |
+| `@salesforce/agents` | passes | does not build, 3 of 3 | passes ([#9](https://github.com/vivekyarra/fast-xml-parser/pull/9)) |
+| `@salesforce/packaging` | passes | does not build, 3 of 3 | passes ([#9](https://github.com/vivekyarra/fast-xml-parser/pull/9)) |
+| `@salesforce/source-deploy-retrieve` | passes | does not build, 3 of 3 | passes ([#9](https://github.com/vivekyarra/fast-xml-parser/pull/9)) |
+| `@salesforce/source-tracking` | passes | does not build, 3 of 3 | passes ([#9](https://github.com/vivekyarra/fast-xml-parser/pull/9)) |
 
-- **The Judge named the typo unprompted:** "an invalid TypeScript declaration shipped by fast-xml-parser: `devlare class XMLBuilder`".
-- **Both fixes were right on Tirion's first attempt.** Each passed the library's tests, the broken projects and the SonarQube gate, and all 33 compatible projects still passed: 71 of 71 checks.
+- **The Judge named the typo unprompted:** an "invalid TypeScript declaration containing `devlare class XMLBuilder`".
+- **Both fixes were right on Tirion's first attempt.** Each passed the library's tests, the broken projects and the SonarQube gate, and all 34 compatible projects still passed: 73 of 73 checks.
 - **It clears good releases too.** Upstream fixed the typo in 5.7.1, and on 5.7.2 all five projects came out compatible.
+- **It finds the same answer again.** [An earlier run](runs/night-2026-12-22e-target-1/morning-report.md) found the same five projects, the same commit, and two fixes that also proved out.
 
-Of 53 projects that used the library, 47 gave a clear answer: 5 broken, 33 compatible, and 9 whose own suites already had failures but gained no new one. The other 6 are listed in the [morning report](runs/night-2026-12-22e-target-1/morning-report.md) with the reason.
+Of 52 projects that used the library, 48 gave a clear answer: 5 broken, 34 compatible, and 9 whose own suites already had failures but gained no new one. The other 4 are listed in the [morning report](runs/night-2026-12-22g-target-1/morning-report.md) with the reason.
 
 ## Six hours, unattended
 
-On 22 December 2026 the crew worked from **15:39:41 to past 21:40:52 IST: more than six hours in a row, with 0 restarts, 0 failed steps and 0 lost connections.** The longest gap between two log entries is five minutes, the heartbeat interval.
+One command, one run: **23:25:29 on 22 December to 05:31:48 on 23 December 2026 (IST). 6 h 6 min in a row, with 0 restarts and 0 lost connections.** The longest gap between two log entries is 4.2 minutes.
 
 | Comparison | Projects as of | Result | Evidence |
 | --- | --- | --- | --- |
-| 5.6.0 → 5.7.0 | 5.7.0's release day | **5 of 47 broken**, both fixes proven | [report](runs/night-2026-12-22e-target-1/morning-report.md), [log](runs/night-2026-12-22e-target-1/log.jsonl) |
-| 5.6.0 → 5.7.2 | 5.7.2's release day | 0 of 45 broken | [report](runs/night-2026-12-22e-target-2/morning-report.md), [log](runs/night-2026-12-22e-target-2/log.jsonl) |
-| 5.12.1 → `master` | today | 0 of 50 broken | [report](runs/night-2026-12-22e-target-3/morning-report.md), [log](runs/night-2026-12-22e-target-3/log.jsonl) |
-| 5.8.0 → 5.9.0 | 5.9.0's release day | started by itself 10 seconds later | [log](runs/night-2026-12-22f-target-1/log.jsonl) |
+| 5.6.0 → 5.7.0 | 5.7.0's release day | **5 of 48 broken**, both fixes proven | [report](runs/night-2026-12-22g-target-1/morning-report.md), [log](runs/night-2026-12-22g-target-1/log.jsonl) |
+| 5.6.0 → 5.7.2 | 5.7.2's release day | 0 of 49 broken | [report](runs/night-2026-12-22g-target-2/morning-report.md), [log](runs/night-2026-12-22g-target-2/log.jsonl) |
+| 5.12.1 → `master` | today | not judged in this run, see below | [report](runs/night-2026-12-22g-target-3/morning-report.md), [log](runs/night-2026-12-22g-target-3/log.jsonl) |
+| 5.9.3 → 5.10.0 | 5.10.0's release day | 0 of 52 broken | [report](runs/night-2026-12-22g-target-4/morning-report.md), [log](runs/night-2026-12-22g-target-4/log.jsonl) |
 
-The third comparison is a **false-alarm check**: `master` was two commits ahead of 5.12.1, and neither changed the library's code. One project, `@camunda8/sdk`, failed twice in a row on identical code, then passed. BlastRadius called it flaky, not broken.
+**It does not call a release safe without proof.** At 02:04 one of the library's indirect dependencies published a new version, and installs for the third comparison could not find it. BlastRadius marked those projects untested, claimed nothing, and carried on with the next comparison. The installer now asks the registry again when that happens. [The same comparison in an earlier run](runs/night-2026-12-22e-target-3/morning-report.md): 0 of 50 broken.
 
-The first three comparisons are one run, `night-2026-12-22e`, which finished after 5 h 26 min. The fourth belongs to a second run that was queued in advance. While they ran, a small script outside BlastRadius cleared Docker's file cache when the 16 GB laptop ran short of memory, and leftover files from finished comparisons were deleted by hand. Neither touched the running work or its results.
-
+The run was stopped by hand after the fourth comparison, with a fifth still queued. While it ran, a small script outside BlastRadius cleared Docker's file cache when the 16 GB laptop ran short of memory; it did not touch the work or its results.
 
 ## The crew
 
@@ -109,11 +109,11 @@ flowchart LR
 
 | Tool | What it does here | Where to see it |
 | --- | --- | --- |
-| **Tirion**, headless | Writes every library fix, from the failure, the guilty commit and the code of the projects that broke | [prompt](runs/night-2026-12-22e-target-1/fixer/ffb024abe11b4a5c-attempt1.prompt.md) and [session receipt](runs/night-2026-12-22e-target-1/fixer/ffb024abe11b4a5c-attempt1.json) |
-| **SonarQube Cloud** | Checks each fix on its pull request. Its issues go straight back to Tirion as the next instruction | [gate result](runs/night-2026-12-22e-target-1/fixer/ffb024abe11b4a5c-gate1.json), [`gatekeeper.ts`](src/crew/gatekeeper.ts) |
+| **Tirion**, headless | Writes every library fix, from the failure, the guilty commit and the code of the projects that broke | [prompt](runs/night-2026-12-22g-target-1/fixer/ffb024abe11b4a5c-attempt1.prompt.md) and [session receipt](runs/night-2026-12-22g-target-1/fixer/ffb024abe11b4a5c-attempt1.json) |
+| **SonarQube Cloud** | Checks each fix on its pull request. Its issues go straight back to Tirion as the next instruction | [gate result](runs/night-2026-12-22g-target-1/fixer/ffb024abe11b4a5c-gate1.json), [`gatekeeper.ts`](src/crew/gatekeeper.ts) |
 | **Omega workflow** | Runs the seven phases and saves a checkpoint after each one, so a killed night continues where it stopped | [`pipeline.ts`](src/crew/pipeline.ts) |
 | **Omega work queue** | Leases each project to a worker, retries it, and keeps finished results through a crash | [`job-queue.ts`](src/state/job-queue.ts) |
-| **Omega agents** | The Judge decides whose fault a break is; a planner briefs Tirion | [`judge.ts`](src/crew/judge.ts), [verdict](runs/night-2026-12-22e-target-1/judge/f8c0c4a597a9b5f0.json) |
+| **Omega agents** | The Judge decides whose fault a break is; a planner briefs Tirion | [`judge.ts`](src/crew/judge.ts), [verdict](runs/night-2026-12-22g-target-1/judge/f8c0c4a597a9b5f0.json) |
 | **Omega sub-agent and sandbox** | Starts Tirion as a sub-agent, with a clean environment and a time limit | [`tirion-worker.ts`](src/crew/tirion-worker.ts) |
 
 The same loop built BlastRadius itself. SonarQube's coverage data showed which lines had no tests, and Tirion read it through the SonarQube MCP server and wrote them: `retest.ts` went from 70.6% to 100%.

@@ -1,0 +1,19 @@
+{
+  "matrix": {
+    "queued": 0,
+    "leased": 0,
+    "done": 57,
+    "failed": 0,
+    "dead": 0
+  },
+  "verdicts": {
+    "newly-broken": 5,
+    "compatible": 34,
+    "baseline-broken": 12,
+    "not-a-dependent": 5,
+    "flaky": 1
+  },
+  "clusters": 2,
+  "proven": 2,
+  "unproven": 0
+}

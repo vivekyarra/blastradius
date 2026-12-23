@@ -1,0 +1,18 @@
+{
+  "matrix": {
+    "queued": 0,
+    "leased": 0,
+    "done": 59,
+    "failed": 0,
+    "dead": 0
+  },
+  "verdicts": {
+    "compatible": 44,
+    "baseline-broken": 11,
+    "not-a-dependent": 3,
+    "install-failed": 1
+  },
+  "clusters": 0,
+  "proven": 0,
+  "unproven": 0
+}
