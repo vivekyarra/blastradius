@@ -181,4 +181,10 @@ Every phase, job, judge finding, bisection probe, repair attempt and verificatio
 
 [Rust Crater](https://github.com/rust-lang/crater), [Node.js CITGM](https://github.com/nodejs/citgm) and DownstreamCI established testing a release against its dependents. BlastRadius adds the rest of the night: blame, bisection, a repair loop that has to satisfy the broken projects, and a report a maintainer can act on.
 
+
+## AI tools used
+
+Tirion wrote BlastRadius using GPT and Anthropic models, the SonarQube coverage tests, and every library fix.
+
+
 [MIT](LICENSE)
