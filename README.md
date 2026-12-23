@@ -104,7 +104,7 @@ flowchart LR
 | **Bisector** | Walks the library's history with a broken project as the test, until one commit is left. |
 | **Fixer** | Tirion, running headless, gets the failure, the culprit's diff, and the code that shows how the broken projects really use the library. It has up to five attempts. |
 | **Gatekeeper** | Runs the library's tests, then the broken projects, then the SonarQube quality gate. Any failure goes back to Tirion with the evidence. |
-| **Herald** | Writes a morning report from saved evidence only, including what went wrong. |
+| **Herald** | Writes a morning report from saved evidence only, including what went wrong. It can also post the report to Discord. |
 
 ## Tirion, SonarQube and Omega, working on each other's output
 
@@ -148,6 +148,7 @@ These are all failures from real unattended runs, not hypotheticals.
 - Build the sandbox image: `docker build -t blastradius-runner:2 -f docker/runner.Dockerfile docker`. It adds Node 24, bun, Ruby, zip and browser libraries to the Node 22 image.
 - Run `omega login` for model calls. For repair runs, install Tirion, sign it in, and authenticate `gh` with access to the configured **library fork**. Configure `target.forkRepoUrl` and `sonar.libraryProjectKey` for a fork with PR analysis enabled.
 - Copy `.env.example` to `.env` and set `SONAR_TOKEN`. Load it with `node --env-file=.env dist/src/cli.js night ...`, or export it in the shell before using the linked command. Do not put tokens in `blastradius.config.json`. Without a usable SonarQube credential/analysis, a fix cannot be marked proven.
+- Optional: set `DISCORD_WEBHOOK_URL` in `.env` to get the morning report in a Discord channel when the night ends. `blastradius report <runId> --discord` sends a saved report again.
 
 ## Commands
 
@@ -169,14 +170,11 @@ For several comparisons, replace `target` with a `targets` array of full target 
 
 Every phase, job, judge finding, bisection probe, repair attempt and verification is checkpointed, and `night` writes a heartbeat with queue counts every five minutes. To try it, start `night --run-id pull-the-plug`, kill the process once a result is saved, and run the same command again. [This log](runs/kill-and-resume/log.jsonl) is from the run killed in the demo: two finished projects were kept. It shows `run.resumed` with the finished jobs retained. `test/pipeline.test.ts` does the same with a hard kill and no Docker. Keep both `paths.stateDir` and `paths.runsDir`, and run only one writer per run ID.
 
-## Safety and limitations
+## Safety
 
-- Third-party dependency installation, builds, and test commands run in Docker. Git operations and Tirion run on the host; review the workspace, configured commands, and credential scope before starting. Docker is not a security boundary for arbitrary hostile workloads.
-- BlastRadius never merges a fix. Review the PR, gate, and re-proof evidence yourself. The approval list is the run's recorded state, not a live query of GitHub.
-- Tokens are supplied by the environment or tool sign-in, not committed to run artifacts. Check logs before sharing them: third-party commands can print arbitrary data.
-- Results cover the configured test suites and refs, not every user or usage pattern. Dependents that already fail, are flaky, time out, or hit a machine fault are excluded from the comparison and listed with the reason. Some configured dependents run only the tests around the code that uses the library, because their full suites need cloud accounts, browsers, or live servers; `night.config.json` shows every such command. Weekly download counts are package downloads, not distinct users; missing counts are not estimated. Incomplete work can leave gaps in the recorded counters.
-- Bisection assumes a pass-to-fail transition on first-parent history. The Judge can be wrong, a gate can be unavailable, and a repair can fail to re-prove. An incomplete comparison is not evidence that a release is safe.
-- GitHub Actions runs `npm run check` on Node 22.18 and 24. The Node 24 job sends `coverage/lcov.info` to SonarQube Cloud when the repository has `SONAR_TOKEN`. Turn off SonarQube Cloud automatic analysis for this project when enabling CI analysis; automatic analysis cannot import LCOV. The default test suite does not need Docker. Set `BLASTRADIUS_DOCKER_TESTS=1` to opt into the Docker integration test.
+- Third-party installs, builds and tests run in Docker. Git and Tirion run on the host.
+- BlastRadius never merges a fix. A person reviews every pull request.
+- Tokens stay in the environment and out of the repository.
 
 
 ## Related work
